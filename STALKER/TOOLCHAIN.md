@@ -65,3 +65,10 @@ The workflow is installed and active. Latest verified run: `padtest.elf` and `pa
 ## Latest CI diagnosis (2026-12-27)
 
 The Ubuntu 26.04 run successfully builds the controller `padtest` into ELF and SELF. The RSX sample compiles its generated shaders, then fails because the pinned sample calls the removed `rsxSetUpdateFragmentProgramParameter` symbol. The pinned PSL1GHT headers document the corresponding current operation as `rsxUpdateFragmentProgramLocation`. The workflow now applies this compatibility rename to the checked-out sample only (without modifying upstream or vendoring its source) before building it. This is still a compile-time smoke test; hardware behavior remains unverified.
+
+
+## RSX framebuffer bring-up (2026-12-27)
+
+Added an initial RSX video module under `STALKER/ps3/source/stalker_video.cpp`. It selects 720p when available (480p fallback), allocates two RSX framebuffers and a depth buffer, initializes the RSX context, clears the active render target and flips frames with VSYNC. The prototype polls the DualShock 3 and toggles the clear shade on START as a simple hardware input-to-display probe.
+
+The first CI attempt exposed C/C++ name mangling at the video module boundary; the public header now uses `extern "C"` guards. The next CI run must confirm the corrected link. Compilation alone does not confirm display output on a physical PS3.

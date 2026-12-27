@@ -20,6 +20,9 @@ static u32 s_index_offset = 0;
 static rsxProgramConst *s_tint = NULL;
 static int s_ready = 0;
 
+#define STALKER_MESH_VERTEX_COUNT 8
+#define STALKER_MESH_INDEX_COUNT 36
+
 s32 stalker_rsx_scene_init(gcmContextData *context, u32 width, u32 height)
 {
     u32 vp_size = 0, fp_size = 0;
@@ -31,8 +34,10 @@ s32 stalker_rsx_scene_init(gcmContextData *context, u32 width, u32 height)
     if (!s_context || !s_vp_code || !s_fp_code || !vp_size || !fp_size) return -1;
 
     s_fp_buffer = (u32 *)rsxMemalign(64, fp_size);
-    s_vertices = (float *)rsxMemalign(128, sizeof(float) * 9);
-    s_indices = (u16 *)rsxMemalign(128, sizeof(u16) * 3);
+    s_vertices = (float *)rsxMemalign(128,
+        sizeof(float) * STALKER_MESH_VERTEX_COUNT * 3);
+    s_indices = (u16 *)rsxMemalign(128,
+        sizeof(u16) * STALKER_MESH_INDEX_COUNT);
     if (!s_fp_buffer || !s_vertices || !s_indices) {
         stalker_rsx_scene_shutdown();
         return -2;
@@ -52,9 +57,13 @@ s32 stalker_rsx_scene_init(gcmContextData *context, u32 width, u32 height)
         return -4;
     }
 
-    s_indices[0] = 0;
-    s_indices[1] = 1;
-    s_indices[2] = 2;
+    /* Twelve triangles form a closed cube. No external model assets are used. */
+    static const u16 cube_indices[STALKER_MESH_INDEX_COUNT] = {
+        0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7,
+        0, 1, 5, 0, 5, 4, 3, 7, 6, 3, 6, 2,
+        0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5
+    };
+    memcpy(s_indices, cube_indices, sizeof(cube_indices));
     s_ready = 1;
     return 0;
 }
@@ -63,15 +72,33 @@ void stalker_rsx_scene_draw(f32 angle)
 {
     if (!s_ready) return;
 
-    const float base[3][2] = {
-        {0.0f, 0.62f}, {-0.48f, -0.42f}, {0.48f, -0.42f}
+    /*
+     * Transform a small world-space cube through a simple orbiting camera.
+     * The vertex shader receives clip-space XYZ; RSX still performs primitive
+     * assembly, rasterization, interpolation, and fragment shading.
+     */
+    static const float cube[STALKER_MESH_VERTEX_COUNT][3] = {
+        {-1.0f,-1.0f,-1.0f}, { 1.0f,-1.0f,-1.0f},
+        { 1.0f, 1.0f,-1.0f}, {-1.0f, 1.0f,-1.0f},
+        {-1.0f,-1.0f, 1.0f}, { 1.0f,-1.0f, 1.0f},
+        { 1.0f, 1.0f, 1.0f}, {-1.0f, 1.0f, 1.0f}
     };
-    const float c = cosf(angle);
-    const float sn = sinf(angle);
-    for (int i = 0; i < 3; ++i) {
-        s_vertices[i * 3] = base[i][0] * c - base[i][1] * sn;
-        s_vertices[i * 3 + 1] = base[i][0] * sn + base[i][1] * c;
-        s_vertices[i * 3 + 2] = 0.0f;
+    const float ca = cosf(angle * 0.72f);
+    const float sa = sinf(angle * 0.72f);
+    const float cb = cosf(angle * 0.43f);
+    const float sb = sinf(angle * 0.43f);
+    const float aspect = (float)s_width / (float)s_height;
+    const float focal = 1.55f;
+
+    for (int i = 0; i < STALKER_MESH_VERTEX_COUNT; ++i) {
+        float x = cube[i][0] * ca - cube[i][2] * sa;
+        float z = cube[i][0] * sa + cube[i][2] * ca + 4.2f;
+        float y = cube[i][1] * cb - (cube[i][2] * ca + cube[i][0] * sa) * sb;
+        float depth = 1.0f / z;
+        s_vertices[i * 3] = (x * focal * depth) / aspect;
+        s_vertices[i * 3 + 1] = y * focal * depth;
+        /* Keep projected depth inside the normalized clip volume. */
+        s_vertices[i * 3 + 2] = 0.25f + (z - 2.2f) * 0.12f;
     }
 
     const float scale[4] = {
@@ -96,7 +123,7 @@ void stalker_rsx_scene_draw(f32 angle)
         s_fp_offset, GCM_LOCATION_RSX);
     rsxLoadFragmentProgramLocation(s_context, s_fp, s_fp_offset, GCM_LOCATION_RSX);
     rsxDrawIndexArray(s_context, GCM_TYPE_TRIANGLES, s_index_offset,
-        3, GCM_INDEX_TYPE_16B, GCM_LOCATION_RSX);
+        STALKER_MESH_INDEX_COUNT, GCM_INDEX_TYPE_16B, GCM_LOCATION_RSX);
 }
 
 void stalker_rsx_scene_shutdown(void)

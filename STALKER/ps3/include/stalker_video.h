@@ -9,6 +9,7 @@ extern "C" {
 
 s32 stalker_video_init(void);
 void stalker_video_begin_frame(u32 clear_color);
+void stalker_video_draw_home(void);
 void stalker_video_draw_menu(const char *title, const char *line1,
                              const char *line2, u32 selected);
 void stalker_video_present(void);

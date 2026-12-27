@@ -21,18 +21,19 @@ The open-source engine code does not include the commercial game data. The user 
    - [ ] Separate reusable runtime code from Windows/editor tooling and audit third-party dependencies file by file.
 
 2. **PS3 toolchain**
-   - Establish a reproducible PSL1GHT/PS3DEV build environment.
-   - Verify compiler, linker, system libraries, packaging tools, and SDK versions.
-   - Add a minimal PS3 ELF test before porting engine subsystems.
+   - [x] Establish a reproducible PSL1GHT/PS3DEV build environment in CI.
+   - [x] Verify compiler, linker, and required system libraries with pinned smoke tests.
+   - [x] Build the minimal PS3 ELF skeleton; packaging tools and on-console launch remain unverified.
 
 3. **Platform layer**
    - Replace Windows-specific entry points, threading, timing, file access, and synchronization.
    - Implement PS3 filesystem paths and user-data/save locations.
-   - Add DualShock 3 input mapping.
+   - [x] Add DualShock 3 input mapping and adjustable stick settings (CI compile passed; hardware testing pending).
+   - [x] Add a DualShock 3 rumble API (latest implementation compile verification pending; hardware testing pending).
 
 4. **Rendering**
    - Audit renderer assumptions and unsupported graphics APIs.
-   - Build a small RSX rendering test first.
+   - [x] Build the upstream RSX graphics test in CI; the project's own renderer still needs real-console validation.
    - Implement a deliberately reduced renderer profile before attempting full feature parity.
 
 5. **Audio and game systems**
@@ -61,7 +62,7 @@ A minimal PS3 homebrew ELF that starts, initializes video and controller input, 
 - [x] Record major platform blockers and license restrictions.
 - [ ] Complete detailed runtime dependency and third-party license audit.
 - [x] Select and pin a PS3DEV/PSL1GHT toolchain release for CI.
-- [ ] Install/verify the toolchain in CI and compile the first ELF.
+- [x] Install/verify the pinned toolchain in CI and compile the first ELF.
 - [x] Build a minimal PS3 video/input ELF in CI (hardware display test still pending).\n- [x] Add DualShock 3 settings state: adjustable stick deadzone and look sensitivity.\n- [x] Add visible text/menu rendering and persist controller settings (CI build passes; PS3 hardware test pending).
 - [x] Add clean PS3 XMB exit callback and clear stale DualShock 3 state on disconnect (CI verification pending).
 - [ ] Begin platform abstraction layer.

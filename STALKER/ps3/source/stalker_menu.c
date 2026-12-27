@@ -80,14 +80,24 @@ void stalker_menu_update(StalkerMenuState *m, const StalkerPadState *p,
     }
     if (pressed & (BTN_UP | BTN_DOWN)) m->selected ^= 1;
     if (pressed & BTN_LEFT) {
-        if (m->selected == 0 && m->deadzone > 4) m->deadzone -= 2;
-        if (m->selected == 1 && m->sensitivity > 50) m->sensitivity -= 5;
-        m->changed = 1;
+        if (m->selected == 0 && m->deadzone > 4) {
+            m->deadzone -= 2;
+            m->changed = 1;
+        }
+        if (m->selected == 1 && m->sensitivity > 50) {
+            m->sensitivity -= 5;
+            m->changed = 1;
+        }
     }
     if (pressed & BTN_RIGHT) {
-        if (m->selected == 0 && m->deadzone < 40) m->deadzone += 2;
-        if (m->selected == 1 && m->sensitivity < 150) m->sensitivity += 5;
-        m->changed = 1;
+        if (m->selected == 0 && m->deadzone < 40) {
+            m->deadzone += 2;
+            m->changed = 1;
+        }
+        if (m->selected == 1 && m->sensitivity < 150) {
+            m->sensitivity += 5;
+            m->changed = 1;
+        }
     }
     if (pressed & BTN_CROSS) m->opened = 0;
 }

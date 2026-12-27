@@ -280,7 +280,7 @@ static int project_point(float x, float y, float z, float angle,
 {
     float rx = x * cosf(angle) - z * sinf(angle);
     float rz = x * sinf(angle) + z * cosf(angle) + 4.5f;
-    float ry = y * cosf(angle * 0.55f) - rz * 0.0f;
+    float ry = y * cosf(angle * 0.55f);
     if (rz < 0.5f) return 0;
     float focal = (float)s_height * 0.82f;
     *screen_x = (int)((float)s_width * 0.5f + rx * focal / rz);

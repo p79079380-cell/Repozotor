@@ -18,6 +18,8 @@ static u16 *s_indices = NULL;
 static u32 s_vertex_offset = 0;
 static u32 s_index_offset = 0;
 static rsxProgramConst *s_tint = NULL;
+static rsxProgramConst *s_projection = NULL;
+static rsxProgramConst *s_model_view = NULL;
 static int s_ready = 0;
 
 #define STALKER_MESH_VERTEX_COUNT 8
@@ -54,7 +56,9 @@ s32 stalker_rsx_scene_init(gcmContextData *context, u32 width, u32 height)
     }
 
     s_tint = rsxFragmentProgramGetConst(s_fp, "tint");
-    if (!s_tint) {
+    s_projection = rsxVertexProgramGetConst(s_vp, "projMatrix");
+    s_model_view = rsxVertexProgramGetConst(s_vp, "modelViewMatrix");
+    if (!s_tint || !s_projection || !s_model_view) {
         stalker_rsx_scene_shutdown();
         return -4;
     }
@@ -66,6 +70,14 @@ s32 stalker_rsx_scene_init(gcmContextData *context, u32 width, u32 height)
         0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5
     };
     memcpy(s_indices, cube_indices, sizeof(cube_indices));
+    for (unsigned object = 0; object < STALKER_SCENE_OBJECT_COUNT; ++object) {
+        float *slice = s_vertices + object * STALKER_VERTEX_STRIDE;
+        for (int vertex = 0; vertex < STALKER_MESH_VERTEX_COUNT; ++vertex) {
+            slice[vertex * 3] = s_cube_vertices[vertex][0];
+            slice[vertex * 3 + 1] = s_cube_vertices[vertex][1];
+            slice[vertex * 3 + 2] = s_cube_vertices[vertex][2];
+        }
+    }
     s_ready = 1;
     return 0;
 }
@@ -96,13 +108,11 @@ static void mat4_multiply(float out[16], const float a[16], const float b[16])
     memcpy(out, result, sizeof(result));
 }
 
-static void mat4_transform(const float m[16], float x, float y, float z,
-                           float out[4])
+static void mat4_transpose(float out[16], const float in[16])
 {
-    out[0] = m[0]*x + m[4]*y + m[8]*z + m[12];
-    out[1] = m[1]*x + m[5]*y + m[9]*z + m[13];
-    out[2] = m[2]*x + m[6]*y + m[10]*z + m[14];
-    out[3] = m[3]*x + m[7]*y + m[11]*z + m[15];
+    for (int row = 0; row < 4; ++row)
+        for (int col = 0; col < 4; ++col)
+            out[row * 4 + col] = in[col * 4 + row];
 }
 
 static void draw_cube_instance(unsigned object_index, float angle,
@@ -111,7 +121,7 @@ static void draw_cube_instance(unsigned object_index, float angle,
                                const float tint[4])
 {
     float model[16], rotation_y[16], rotation_x[16], translation[16];
-    float temp[16], model_view_projection[16];
+    float temp[16], model_view[16], gpu_model_view[16];
     mat4_identity(rotation_y);
     mat4_identity(rotation_x);
     mat4_identity(translation);
@@ -126,34 +136,16 @@ static void draw_cube_instance(unsigned object_index, float angle,
     translation[14] = center_z;
     mat4_multiply(temp, rotation_y, rotation_x);
     mat4_multiply(model, translation, temp);
-    mat4_multiply(model_view_projection, view_projection, model);
+    mat4_multiply(model_view, (const float[16]){
+        1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1
+    }, model);
+    mat4_transpose(gpu_model_view, model_view);
 
-    /* Build into temporary CPU memory first. If the object crosses behind
-       the camera plane, skip the whole draw rather than leaving stale vertices
-       in its RSX slice from the previous frame. Full triangle clipping is a
-       later renderer task; this conservative reject is safe for this test mesh. */
-    float transformed[STALKER_VERTEX_STRIDE];
-    for (int i = 0; i < STALKER_MESH_VERTEX_COUNT; ++i) {
-        float clip[4];
-        mat4_transform(model_view_projection,
-            s_cube_vertices[i][0] * size,
-            s_cube_vertices[i][1] * size,
-            s_cube_vertices[i][2] * size, clip);
-        if (clip[3] <= 0.001f) return;
-        const float inv_w = 1.0f / clip[3];
-        transformed[i * 3] = clip[0] * inv_w;
-        transformed[i * 3 + 1] = clip[1] * inv_w;
-        transformed[i * 3 + 2] = clip[2] * inv_w;
-    }
-
-    float *object_vertices = s_vertices + object_index * STALKER_VERTEX_STRIDE;
-    memcpy(object_vertices, transformed, sizeof(transformed));
-
-    /* Each object owns a distinct RSX vertex slice: no CPU overwrite race
-       while earlier draw commands are still being consumed by the GPU. */
+    /* Each object keeps a distinct immutable local-space vertex slice. */
     rsxBindVertexArrayAttrib(s_context, GCM_VERTEX_ATTRIB_POS, 0,
         s_vertex_offset + object_index * STALKER_VERTEX_STRIDE * sizeof(float),
         sizeof(float) * 3, 3, GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_RSX);
+    rsxSetVertexProgramParameter(s_context, s_vp, s_model_view, gpu_model_view);
     rsxSetFragmentProgramParameter(s_context, s_fp, s_tint, tint,
         s_fp_offset, GCM_LOCATION_RSX);
     rsxLoadFragmentProgramLocation(s_context, s_fp, s_fp_offset, GCM_LOCATION_RSX);
@@ -201,6 +193,9 @@ void stalker_rsx_scene_draw(f32 angle)
     projection[11] = 1.0f;
     projection[14] = -(near_plane * far_plane) / (far_plane - near_plane);
     mat4_multiply(view_projection, projection, view);
+    float gpu_projection[16];
+    mat4_transpose(gpu_projection, view_projection);
+    rsxSetVertexProgramParameter(s_context, s_vp, s_projection, gpu_projection);
 
     const float tint_near[4] = {0.20f, 0.82f, 0.48f, 1.0f};
     const float tint_mid[4] = {0.22f, 0.62f, 0.92f, 1.0f};
@@ -223,6 +218,8 @@ void stalker_rsx_scene_shutdown(void)
     s_fp_buffer = NULL;
     s_fp_offset = s_vertex_offset = s_index_offset = 0;
     s_tint = NULL;
+    s_projection = NULL;
+    s_model_view = NULL;
     s_context = NULL;
     s_width = s_height = 0;
     s_ready = 0;

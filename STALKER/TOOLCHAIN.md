@@ -50,7 +50,7 @@ These are reference implementations only; they still need to be built and tested
 
 ## Current status
 
-Toolchain selection and release asset are identified. The toolchain has **not** yet been installed in a build runner for this project, and no PS3 test application has been compiled.
+Toolchain selection and release asset are identified. GitHub Actions successfully downloaded and unpacked the 2026-12-18 archive, but the first smoke-test run stopped because the compiler-discovery command searched only regular files and missed the executable symlink. The workflow has been corrected to search symlinks too. No PS3 test application has been compiled yet.
 
 
 ## Repository workflow
@@ -59,4 +59,4 @@ A GitHub Actions workflow is now present at `.github/workflows/ps3-smoke.yml`. I
 
 Workflow page: https://github.com/p79079380-cell/Repozotor/actions/workflows/ps3-smoke.yml
 
-The workflow file is installed and GitHub reports it as active. No run has appeared yet for the commit that added it, so compilation is **not yet verified**. Open the workflow page and select **Run workflow** to start the first test; after it runs, inspect the job result before treating either binary as usable.
+The workflow is installed and active. First run: failed at compiler discovery after downloading the archive; no sample compilation occurred. The discovery fix is committed, but this updated revision still needs a new Actions run. Open the workflow page and select **Run workflow** to test the corrected revision; compilation remains **unverified** until the job completes.

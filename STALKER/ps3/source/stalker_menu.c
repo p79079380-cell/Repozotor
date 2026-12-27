@@ -1,6 +1,8 @@
 #include "stalker_menu.h"
+#include <stdio.h>
 #include <string.h>
 
+#define CONFIG_PATH "/dev_hdd0/tmp/stalker_ps3_settings.cfg"
 #define BTN_UP      0x0001
 #define BTN_DOWN    0x0002
 #define BTN_LEFT    0x0004
@@ -8,6 +10,7 @@
 #define BTN_CROSS   0x0010
 #define BTN_CIRCLE  0x0020
 #define BTN_START   0x0040
+#define BTN_SELECT  0x0080
 
 static u32 current_buttons(const StalkerPadState *p)
 {
@@ -19,7 +22,20 @@ static u32 current_buttons(const StalkerPadState *p)
     if (p->cross) b |= BTN_CROSS;
     if (p->circle) b |= BTN_CIRCLE;
     if (p->start) b |= BTN_START;
+    if (p->select) b |= BTN_SELECT;
     return b;
+}
+
+static void load_settings(StalkerMenuState *m)
+{
+    FILE *file = fopen(CONFIG_PATH, "r");
+    unsigned int deadzone = 18, sensitivity = 100;
+    if (!file) return;
+    if (fscanf(file, "%u %u", &deadzone, &sensitivity) == 2) {
+        if (deadzone >= 4 && deadzone <= 40) m->deadzone = deadzone;
+        if (sensitivity >= 50 && sensitivity <= 150) m->sensitivity = sensitivity;
+    }
+    fclose(file);
 }
 
 void stalker_menu_init(StalkerMenuState *m)
@@ -28,6 +44,22 @@ void stalker_menu_init(StalkerMenuState *m)
     memset(m, 0, sizeof(*m));
     m->deadzone = 18;
     m->sensitivity = 100;
+    load_settings(m);
+}
+
+void stalker_menu_save(StalkerMenuState *m)
+{
+    FILE *file;
+    if (!m || !m->changed) return;
+    file = fopen(CONFIG_PATH, "w");
+    if (!file) return;
+    if (fprintf(file, "%u %u\n", (unsigned)m->deadzone,
+                (unsigned)m->sensitivity) > 0) {
+        fclose(file);
+        m->changed = 0;
+        return;
+    }
+    fclose(file);
 }
 
 void stalker_menu_update(StalkerMenuState *m, const StalkerPadState *p,
@@ -41,10 +73,12 @@ void stalker_menu_update(StalkerMenuState *m, const StalkerPadState *p,
     if (pressed & BTN_START) m->opened = !m->opened;
     if (!m->opened) return;
     if (pressed & BTN_CIRCLE) { m->opened = 0; return; }
-
-    if (pressed & BTN_UP) m->selected = (m->selected + 1) % 2;
-    if (pressed & BTN_DOWN) m->selected = (m->selected + 1) % 2;
-
+    if (pressed & BTN_SELECT) {
+        m->deadzone = 18;
+        m->sensitivity = 100;
+        m->changed = 1;
+    }
+    if (pressed & (BTN_UP | BTN_DOWN)) m->selected ^= 1;
     if (pressed & BTN_LEFT) {
         if (m->selected == 0 && m->deadzone > 4) m->deadzone -= 2;
         if (m->selected == 1 && m->sensitivity > 50) m->sensitivity -= 5;

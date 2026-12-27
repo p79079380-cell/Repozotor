@@ -87,6 +87,16 @@ void stalker_input_set_sensitivity(u32 percent)
     look_sensitivity = (f32)percent / 100.0f;
 }
 
+void stalker_input_rumble(u8 small_motor, u8 large_motor)
+{
+    padActParam motors;
+    if (!pad_ready) return;
+    memset(&motors, 0, sizeof(motors));
+    motors.small_motor = small_motor ? 1 : 0;
+    motors.large_motor = large_motor;
+    ioPadSetActDirect(0, &motors);
+}
+
 void stalker_input_shutdown(void)
 {
     if (pad_ready) ioPadEnd();

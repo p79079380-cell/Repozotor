@@ -50,7 +50,7 @@ These are reference implementations only; they still need to be built and tested
 
 ## Current status
 
-Toolchain selection and release asset are identified. GitHub Actions successfully downloaded and unpacked the 2026-12-18 archive, but the first smoke-test run stopped because the compiler-discovery command searched only regular files and missed the executable symlink. The workflow has been corrected to search symlinks too. No PS3 test application has been compiled yet.
+GitHub Actions downloaded and unpacked the 2026-12-18 archive. The controller `padtest` sample successfully compiled to ELF and SELF. The RSX graphics sample then failed because its `rsx-cgc` shader compiler requires GLIBC_2.43, newer than Ubuntu 24.04 provides. The workflow was updated to Ubuntu 26.04 for the next run. This is a CI build result only; the test has not been launched on a PS3.
 
 
 ## Repository workflow
@@ -59,4 +59,4 @@ A GitHub Actions workflow is now present at `.github/workflows/ps3-smoke.yml`. I
 
 Workflow page: https://github.com/p79079380-cell/Repozotor/actions/workflows/ps3-smoke.yml
 
-The workflow is installed and active. First run: failed at compiler discovery after downloading the archive; no sample compilation occurred. The discovery fix is committed, but this updated revision still needs a new Actions run. Open the workflow page and select **Run workflow** to test the corrected revision; compilation remains **unverified** until the job completes.
+The workflow is installed and active. Latest verified run: `padtest.elf` and `padtest.self` were built and uploaded as artifact `stalker-ps3-smoke-tests`; the RSX sample failed on the Ubuntu 24.04 GLIBC version. The workflow now targets Ubuntu 26.04. The updated revision needs a new Actions run. CI artifact: https://github.com/p79079380-cell/Repozotor/actions/runs/52107148709/artifacts/17974439795. The binaries are SDK smoke tests, not the S.T.A.L.K.E.R. game.

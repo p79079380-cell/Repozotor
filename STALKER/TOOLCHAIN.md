@@ -60,3 +60,8 @@ A GitHub Actions workflow is now present at `.github/workflows/ps3-smoke.yml`. I
 Workflow page: https://github.com/p79079380-cell/Repozotor/actions/workflows/ps3-smoke.yml
 
 The workflow is installed and active. Latest verified run: `padtest.elf` and `padtest.self` were built and uploaded as artifact `stalker-ps3-smoke-tests`; the RSX sample failed on the Ubuntu 24.04 GLIBC version. The workflow now targets Ubuntu 26.04. The updated revision needs a new Actions run. CI artifact: https://github.com/p79079380-cell/Repozotor/actions/runs/52107148709/artifacts/17974439795. The binaries are SDK smoke tests, not the S.T.A.L.K.E.R. game.
+
+
+## Latest CI diagnosis (2026-12-27)
+
+The Ubuntu 26.04 run successfully builds the controller `padtest` into ELF and SELF. The RSX sample compiles its generated shaders, then fails because the pinned sample calls the removed `rsxSetUpdateFragmentProgramParameter` symbol. The pinned PSL1GHT headers document the corresponding current operation as `rsxUpdateFragmentProgramLocation`. The workflow now applies this compatibility rename to the checked-out sample only (without modifying upstream or vendoring its source) before building it. This is still a compile-time smoke test; hardware behavior remains unverified.

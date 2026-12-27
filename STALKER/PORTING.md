@@ -60,6 +60,7 @@ A minimal PS3 homebrew ELF that starts, initializes video and controller input, 
 - [x] Confirm exact upstream engine revision for Shadow of Chernobyl.
 - [x] Record major platform blockers and license restrictions.
 - [ ] Complete detailed runtime dependency and third-party license audit.
-- [ ] Set up and verify PS3DEV/PSL1GHT toolchain.
+- [x] Select and pin a PS3DEV/PSL1GHT toolchain release for CI.
+- [ ] Install/verify the toolchain in CI and compile the first ELF.
 - [ ] Build and test a minimal PS3 video/input ELF.
 - [ ] Begin platform abstraction layer.

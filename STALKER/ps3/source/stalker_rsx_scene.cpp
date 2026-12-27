@@ -27,6 +27,13 @@ static int s_ready = 0;
 #define STALKER_SCENE_OBJECT_COUNT 3
 #define STALKER_VERTEX_STRIDE 24
 
+static const float s_cube_vertices[STALKER_MESH_VERTEX_COUNT][3] = {
+    {-1.0f,-1.0f,-1.0f}, { 1.0f,-1.0f,-1.0f},
+    { 1.0f, 1.0f,-1.0f}, {-1.0f, 1.0f,-1.0f},
+    {-1.0f,-1.0f, 1.0f}, { 1.0f,-1.0f, 1.0f},
+    { 1.0f, 1.0f, 1.0f}, {-1.0f, 1.0f, 1.0f}
+};
+
 s32 stalker_rsx_scene_init(gcmContextData *context, u32 width, u32 height)
 {
     u32 vp_size = 0, fp_size = 0;
@@ -82,13 +89,6 @@ s32 stalker_rsx_scene_init(gcmContextData *context, u32 width, u32 height)
     return 0;
 }
 
-static const float s_cube_vertices[STALKER_MESH_VERTEX_COUNT][3] = {
-    {-1.0f,-1.0f,-1.0f}, { 1.0f,-1.0f,-1.0f},
-    { 1.0f, 1.0f,-1.0f}, {-1.0f, 1.0f,-1.0f},
-    {-1.0f,-1.0f, 1.0f}, { 1.0f,-1.0f, 1.0f},
-    { 1.0f, 1.0f, 1.0f}, {-1.0f, 1.0f, 1.0f}
-};
-
 /* Column-major matrix helpers keep object, view and projection transforms explicit. */
 static void mat4_identity(float m[16])
 {
@@ -117,7 +117,7 @@ static void mat4_transpose(float out[16], const float in[16])
 
 static void draw_cube_instance(unsigned object_index, float angle,
                                float center_x, float center_y, float center_z,
-                               float size, const float view_projection[16],
+                               float size, const float view_matrix[16],
                                const float tint[4])
 {
     float model[16], rotation_y[16], rotation_x[16], translation[16];
@@ -136,9 +136,7 @@ static void draw_cube_instance(unsigned object_index, float angle,
     translation[14] = center_z;
     mat4_multiply(temp, rotation_y, rotation_x);
     mat4_multiply(model, translation, temp);
-    mat4_multiply(model_view, (const float[16]){
-        1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1
-    }, model);
+    mat4_multiply(model_view, view_matrix, model);
     mat4_transpose(gpu_model_view, model_view);
 
     /* Each object keeps a distinct immutable local-space vertex slice. */
@@ -178,10 +176,10 @@ void stalker_rsx_scene_draw(f32 angle)
     rsxLoadVertexProgram(s_context, s_vp, s_vp_code);
 
     /*
-     * Camera looks down +Z. Model, view and perspective matrices are composed
-     * on the PPU for now; RSX receives clip-space vertices and rasterizes them.
+     * Camera looks down +Z. Projection and per-object model-view matrices are
+     * uploaded to the RSX vertex program; vertices remain in local space.
      */
-    float view[16], projection[16], view_projection[16];
+    float view[16], projection[16];
     mat4_identity(view);
     const float f = 1.0f / tanf(65.0f * 0.00872664626f);
     const float aspect = (float)s_width / (float)s_height;
@@ -192,20 +190,19 @@ void stalker_rsx_scene_draw(f32 angle)
     projection[10] = far_plane / (far_plane - near_plane);
     projection[11] = 1.0f;
     projection[14] = -(near_plane * far_plane) / (far_plane - near_plane);
-    mat4_multiply(view_projection, projection, view);
     float gpu_projection[16];
-    mat4_transpose(gpu_projection, view_projection);
+    mat4_transpose(gpu_projection, projection);
     rsxSetVertexProgramParameter(s_context, s_vp, s_projection, gpu_projection);
 
     const float tint_near[4] = {0.20f, 0.82f, 0.48f, 1.0f};
     const float tint_mid[4] = {0.22f, 0.62f, 0.92f, 1.0f};
     const float tint_far[4] = {0.88f, 0.68f, 0.24f, 1.0f};
     draw_cube_instance(0, angle * 0.72f, -1.55f, 0.0f, 5.0f,
-                       0.82f, view_projection, tint_near);
+                       0.82f, view, tint_near);
     draw_cube_instance(1, -angle * 0.48f, 0.0f, 0.15f, 6.4f,
-                       0.72f, view_projection, tint_mid);
+                       0.72f, view, tint_mid);
     draw_cube_instance(2, angle * 0.36f, 1.65f, -0.12f, 7.8f,
-                       0.64f, view_projection, tint_far);
+                       0.64f, view, tint_far);
 }
 
 void stalker_rsx_scene_shutdown(void)

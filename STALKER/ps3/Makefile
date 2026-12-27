@@ -30,13 +30,15 @@ export LD := $(CC)
 export OFILES := $(CFILES:.c=.o) $(CPPFILES:.cpp=.o)
 export INCLUDE := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) $(LIBPSL1GHT_INC) -I$(CURDIR)/$(BUILD)
 export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib) $(LIBPSL1GHT_LIB)
-.PHONY: all clean
+.PHONY: all clean pkg
 all: $(BUILD)
 $(BUILD):
 	@mkdir -p $@
 	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
+pkg: | $(BUILD)
+	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile $(OUTPUT).pkg
 clean:
-	rm -rf $(BUILD) $(OUTPUT).elf $(OUTPUT).self
+	rm -rf $(BUILD) $(OUTPUT).elf $(OUTPUT).self $(OUTPUT).fake.self $(OUTPUT).pkg $(OUTPUT).gnpdrm.pkg
 else
 DEPENDS := $(OFILES:.o=.d)
 $(OUTPUT).self: $(OUTPUT).elf

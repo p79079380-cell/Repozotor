@@ -25,6 +25,9 @@ int main(void)
     StalkerMenuState menu;
     u32 previous_buttons = 0;
     char line1[64], line2[64];
+    u32 scene_open = 0;
+    u32 scene_previous_cross = 0;
+    f32 scene_angle = 0.0f;
 
     stalker_menu_init(&menu);
     if (stalker_video_init() != 0) {
@@ -49,6 +52,11 @@ int main(void)
 
         stalker_input_poll(&pad);
         stalker_menu_update(&menu, &pad, &previous_buttons);
+        if (!menu.opened) {
+            if (pad.cross && !scene_previous_cross) scene_open = !scene_open;
+            if (pad.circle) scene_open = 0;
+        }
+        scene_previous_cross = pad.cross;
         stalker_menu_save(&menu);
         stalker_input_set_deadzone(menu.deadzone);
         stalker_input_set_sensitivity(menu.sensitivity);
@@ -57,6 +65,9 @@ int main(void)
             snprintf(line1, sizeof(line1), "STICK DEADZONE: %u", (unsigned)menu.deadzone);
             snprintf(line2, sizeof(line2), "LOOK SENSITIVITY: %u%%", (unsigned)menu.sensitivity);
             stalker_video_draw_menu("STALKER", line1, line2, menu.selected);
+        } else if (scene_open) {
+            scene_angle += 0.012f;
+            stalker_video_draw_scene(scene_angle);
         } else {
             stalker_video_draw_home();
         }

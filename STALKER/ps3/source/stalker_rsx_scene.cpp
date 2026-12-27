@@ -134,14 +134,20 @@ static void mat4_transpose(float out[16], const float in[16])
 
 static void draw_cube_instance(unsigned object_index, float angle,
                                float center_x, float center_y, float center_z,
-                               float size, const float view_matrix[16],
+                               float scale_x, float scale_y, float scale_z,
+                               const float view_matrix[16],
                                const float tint[4])
 {
     float model[16], rotation_y[16], rotation_x[16], translation[16];
+    float scaling[16], rotation_scale[16];
     float temp[16], model_view[16], gpu_model_view[16];
     mat4_identity(rotation_y);
     mat4_identity(rotation_x);
     mat4_identity(translation);
+    mat4_identity(scaling);
+    scaling[0] = scale_x;
+    scaling[5] = scale_y;
+    scaling[10] = scale_z;
     const float ca = cosf(angle), sa = sinf(angle);
     const float cb = cosf(angle * 0.55f), sb = sinf(angle * 0.55f);
     rotation_y[0] = ca; rotation_y[2] = -sa;
@@ -151,8 +157,9 @@ static void draw_cube_instance(unsigned object_index, float angle,
     translation[12] = center_x;
     translation[13] = center_y;
     translation[14] = center_z;
-    mat4_multiply(temp, rotation_y, rotation_x);
-    mat4_multiply(model, translation, temp);
+    mat4_multiply(temp, rotation_x, scaling);
+    mat4_multiply(rotation_scale, rotation_y, temp);
+    mat4_multiply(model, translation, rotation_scale);
     mat4_multiply(model_view, view_matrix, model);
     mat4_transpose(gpu_model_view, model_view);
 
@@ -215,11 +222,19 @@ void stalker_rsx_scene_draw(f32 angle)
     const float tint_mid[4] = {0.22f, 0.62f, 0.92f, 1.0f};
     const float tint_far[4] = {0.88f, 0.68f, 0.24f, 1.0f};
     draw_cube_instance(0, angle * 0.72f, -1.55f, 0.0f, 5.0f,
-                       0.82f, view, tint_near);
+                       0.82f, 0.82f, 0.82f, view, tint_near);
     draw_cube_instance(1, -angle * 0.48f, 0.0f, 0.15f, 6.4f,
-                       0.72f, view, tint_mid);
+                       0.72f, 0.72f, 0.72f, view, tint_mid);
     draw_cube_instance(2, angle * 0.36f, 1.65f, -0.12f, 7.8f,
-                       0.64f, view, tint_far);
+                       0.64f, 0.64f, 0.64f, view, tint_far);
+
+    /* Static low-poly building blockouts reuse the cube mesh and RSX buffers. */
+    const float building_a[4] = {0.34f, 0.39f, 0.31f, 1.0f};
+    const float building_b[4] = {0.29f, 0.33f, 0.28f, 1.0f};
+    draw_cube_instance(0, 0.0f, -4.6f, 0.55f, 11.5f,
+                       1.65f, 1.9f, 2.2f, view, building_a);
+    draw_cube_instance(0, 0.0f, 4.4f, 0.35f, 13.0f,
+                       1.9f, 1.5f, 2.6f, view, building_b);
 
     /* A low-detail ground plane begins the reusable environment geometry. */
     float identity[16], gpu_identity[16];

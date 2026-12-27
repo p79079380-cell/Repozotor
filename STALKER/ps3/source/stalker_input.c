@@ -2,20 +2,18 @@
 #include <string.h>
 #include "stalker_input.h"
 
-#define STICK_DEADZONE 18.0f
 #define STICK_CENTER 128.0f
-
 static padData last_pad;
 static u32 pad_ready;
+static f32 stick_deadzone = 18.0f;
+static f32 look_sensitivity = 1.0f;
 
-static f32 normalize_axis(u32 raw)
+static f32 normalize_axis(u32 raw, f32 deadzone)
 {
     f32 value = ((f32)raw - STICK_CENTER) / 127.0f;
     if (value > 1.0f) value = 1.0f;
     if (value < -1.0f) value = -1.0f;
-    if (value > -STICK_DEADZONE / 127.0f &&
-        value < STICK_DEADZONE / 127.0f)
-        return 0.0f;
+    if (value > -deadzone / 127.0f && value < deadzone / 127.0f) return 0.0f;
     return value;
 }
 
@@ -31,18 +29,14 @@ void stalker_input_poll(StalkerPadState *state)
 {
     padData current;
     if (!state || !pad_ready) return;
-
     memset(&current, 0, sizeof(current));
-    if (ioPadGetData(0, &current) == 0 && current.len > 0)
-        last_pad = current;
-
+    if (ioPadGetData(0, &current) == 0 && current.len > 0) last_pad = current;
     memset(state, 0, sizeof(*state));
     state->connected = last_pad.len > 0;
-    state->move_x = normalize_axis(last_pad.ANA_L_H);
-    state->move_y = -normalize_axis(last_pad.ANA_L_V);
-    state->look_x = normalize_axis(last_pad.ANA_R_H);
-    state->look_y = -normalize_axis(last_pad.ANA_R_V);
-
+    state->move_x = normalize_axis(last_pad.ANA_L_H, stick_deadzone);
+    state->move_y = -normalize_axis(last_pad.ANA_L_V, stick_deadzone);
+    state->look_x = normalize_axis(last_pad.ANA_R_H, stick_deadzone) * look_sensitivity;
+    state->look_y = -normalize_axis(last_pad.ANA_R_V, stick_deadzone) * look_sensitivity;
     state->cross = last_pad.BTN_CROSS;
     state->circle = last_pad.BTN_CIRCLE;
     state->square = last_pad.BTN_SQUARE;
@@ -59,6 +53,20 @@ void stalker_input_poll(StalkerPadState *state)
     state->dpad_down = last_pad.BTN_DOWN;
     state->dpad_left = last_pad.BTN_LEFT;
     state->dpad_right = last_pad.BTN_RIGHT;
+}
+
+void stalker_input_set_deadzone(u32 value)
+{
+    if (value < 4) value = 4;
+    if (value > 40) value = 40;
+    stick_deadzone = (f32)value;
+}
+
+void stalker_input_set_sensitivity(u32 percent)
+{
+    if (percent < 50) percent = 50;
+    if (percent > 150) percent = 150;
+    look_sensitivity = (f32)percent / 100.0f;
 }
 
 void stalker_input_shutdown(void)

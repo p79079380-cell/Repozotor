@@ -104,6 +104,7 @@ static void draw_cube_instance(float angle, float center_x, float center_y,
         GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_RSX);
     rsxSetFragmentProgramParameter(s_context, s_fp, s_tint, tint,
         s_fp_offset, GCM_LOCATION_RSX);
+    rsxLoadFragmentProgramLocation(s_context, s_fp, s_fp_offset, GCM_LOCATION_RSX);
     rsxDrawIndexArray(s_context, GCM_TYPE_TRIANGLES, s_index_offset,
         STALKER_MESH_INDEX_COUNT, GCM_INDEX_TYPE_16B, GCM_LOCATION_RSX);
 }
@@ -131,7 +132,6 @@ void stalker_rsx_scene_draw(f32 angle)
     rsxSetShadeModel(s_context, GCM_SHADE_MODEL_SMOOTH);
 
     rsxLoadVertexProgram(s_context, s_vp, s_vp_code);
-    rsxLoadFragmentProgramLocation(s_context, s_fp, s_fp_offset, GCM_LOCATION_RSX);
 
     /*
      * Three independently transformed cubes share one indexed mesh and RSX

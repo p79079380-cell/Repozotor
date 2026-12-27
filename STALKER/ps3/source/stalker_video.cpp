@@ -18,12 +18,8 @@ static u32 *s_color[STALKER_FB_COUNT];
 static u32 s_color_offset[STALKER_FB_COUNT];
 static u32 *s_depth = NULL;
 static u32 s_depth_offset = 0;
-static u32 s_width = 0;
-static u32 s_height = 0;
-static u32 s_pitch = 0;
-static u32 s_current_fb = 0;
-static u32 s_first_flip = 1;
-static u32 s_label = 1;
+static u32 s_width = 0, s_height = 0, s_pitch = 0;
+static u32 s_current_fb = 0, s_first_flip = 1, s_label = 1;
 static int s_ready = 0;
 
 static void wait_rsx_idle(void)
@@ -42,22 +38,19 @@ static s32 configure_video(void)
     s32 resolution_id = VIDEO_RESOLUTION_720;
     s32 result = videoGetResolutionAvailability(VIDEO_PRIMARY,
         VIDEO_RESOLUTION_720, VIDEO_ASPECT_AUTO, 0);
-
     if (result != 1) {
         resolution_id = VIDEO_RESOLUTION_480;
         result = videoGetResolutionAvailability(VIDEO_PRIMARY,
             VIDEO_RESOLUTION_480, VIDEO_ASPECT_AUTO, 0);
     }
-    if (result != 1) return -1;
-    if (videoGetResolution(resolution_id, &resolution) != 0) return -1;
-
+    if (result != 1 || videoGetResolution(resolution_id, &resolution) != 0)
+        return -1;
     videoConfiguration config;
     memset(&config, 0, sizeof(config));
     config.resolution = (u8)resolution_id;
     config.format = VIDEO_BUFFER_FORMAT_XRGB;
     config.aspect = VIDEO_ASPECT_AUTO;
     config.pitch = resolution.width * 4;
-
     if (videoConfigure(VIDEO_PRIMARY, &config, NULL, 0) != 0) return -1;
     s_width = resolution.width;
     s_height = resolution.height;
@@ -97,26 +90,22 @@ s32 stalker_video_init(void)
 {
     s_host = memalign(1024 * 1024, STALKER_HOST_SIZE);
     if (!s_host) return -1;
-
     if (rsxInit(&s_context, STALKER_CB_SIZE, STALKER_HOST_SIZE, s_host) != 0)
         return -2;
     if (configure_video() != 0) return -3;
-
     wait_rsx_idle();
     gcmSetFlipMode(GCM_FLIP_VSYNC);
-
     for (u32 i = 0; i < STALKER_FB_COUNT; ++i) {
         s_color[i] = (u32 *)rsxMemalign(64, s_height * s_pitch);
         if (!s_color[i]) return -4;
-        if (rsxAddressToOffset(s_color[i], &s_color_offset[i]) != 0)
-            return -5;
-        gcmSetDisplayBuffer(i, s_color_offset[i], s_pitch, s_width, s_height);
+        if (rsxAddressToOffset(s_color[i], &s_color_offset[i]) != 0) return -5;
+        if (gcmSetDisplayBuffer(i, s_color_offset[i], s_pitch, s_width, s_height) != 0)
+            return -6;
+        memset(s_color[i], 0, s_height * s_pitch);
     }
-
     s_depth = (u32 *)rsxMemalign(64, s_height * s_pitch);
-    if (!s_depth) return -6;
-    if (rsxAddressToOffset(s_depth, &s_depth_offset) != 0) return -7;
-
+    if (!s_depth) return -7;
+    if (rsxAddressToOffset(s_depth, &s_depth_offset) != 0) return -8;
     gcmResetFlipStatus();
     s_current_fb = 0;
     s_first_flip = 1;
@@ -136,20 +125,113 @@ void stalker_video_begin_frame(u32 clear_color)
         GCM_CLEAR_B | GCM_CLEAR_A | GCM_CLEAR_Z | GCM_CLEAR_S);
 }
 
+/* Tiny built-in 5x7 font: no external assets or proprietary game files. */
+static const u8 font[36][7] = {
+ {14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},
+ {30,1,1,14,1,1,30},{2,6,10,18,31,2,2},{31,16,16,30,1,1,30},
+ {6,8,16,30,17,17,14},{31,1,2,4,8,8,8},
+ {14,17,17,14,17,17,14},{14,17,17,15,1,2,12},
+ {14,17,17,31,17,17,17},{30,17,17,30,17,17,30},
+ {14,17,16,16,16,17,14},{28,18,17,17,17,18,28},
+ {31,16,16,30,16,16,31},{31,16,16,30,16,16,16},
+ {14,17,16,23,17,17,15},{17,17,17,31,17,17,17},
+ {14,4,4,4,4,4,14},{7,2,2,2,18,18,12},
+ {17,18,20,24,20,18,17},{16,16,16,16,16,16,31},
+ {17,27,21,21,17,17,17},{17,25,21,19,17,17,17},
+ {14,17,17,17,17,17,14},{30,17,17,30,16,16,16},
+ {14,17,17,17,21,18,13},{30,17,17,30,20,18,17},
+ {15,16,16,14,1,1,30},{31,4,4,4,4,4,4},
+ {17,17,17,17,17,17,14},{17,17,17,17,17,10,4},
+ {17,17,17,21,21,21,10},{17,17,10,4,10,17,17},
+ {17,17,10,4,4,4,4},{31,1,2,4,8,16,31}
+};
+
+static int glyph_index(char c)
+{
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'A' && c <= 'Z') return 10 + c - 'A';
+    if (c >= 'a' && c <= 'z') return 10 + c - 'a';
+    return -1;
+}
+
+static void rect(u32 *fb, int x, int y, int w, int h, u32 color)
+{
+    if (x < 0 || y < 0 || x + w > (int)s_width || y + h > (int)s_height) return;
+    for (int yy = y; yy < y + h; ++yy)
+        for (int xx = x; xx < x + w; ++xx)
+            fb[yy * (s_pitch / 4) + xx] = color;
+}
+
+static void draw_text(u32 *fb, int x, int y, const char *text, int scale, u32 color)
+{
+    for (; *text; ++text, x += 6 * scale) {
+        int index = glyph_index(*text);
+        if (*text == ':') {
+            rect(fb, x + 2 * scale, y + scale, scale, scale, color);
+            rect(fb, x + 2 * scale, y + 5 * scale, scale, scale, color);
+        } else if (*text == '-' ) {
+            rect(fb, x + scale, y + 3 * scale, 4 * scale, scale, color);
+        } else if (*text == '%') {
+            rect(fb, x, y, scale, scale, color);
+            rect(fb, x + 4 * scale, y + 6 * scale, scale, scale, color);
+            rect(fb, x + 2 * scale, y + 2 * scale, scale, 3 * scale, color);
+        } else if (index >= 0) {
+            for (int row = 0; row < 7; ++row)
+                for (int col = 0; col < 5; ++col)
+                    if (font[index][row] & (1 << (4 - col)))
+                        rect(fb, x + col * scale, y + row * scale,
+                             scale, scale, color);
+        }
+    }
+}
+
+void stalker_video_draw_menu(const char *title, const char *line1,
+                             const char *line2, u32 selected)
+{
+    if (!s_ready) return;
+    wait_rsx_idle();
+    u32 *fb = s_color[s_current_fb];
+    const u32 bg = 0x00101713, panel = 0x00202B24;
+    const u32 white = 0x00E7EEE9, muted = 0x0096A69B;
+    const u32 green = 0x004BC477, black = 0x00101814;
+    for (u32 y = 0; y < s_height; ++y)
+        for (u32 x = 0; x < s_width; ++x)
+            fb[y * (s_pitch / 4) + x] = bg;
+    int scale = s_width >= 1280 ? 3 : 2;
+    int panel_w = s_width * 2 / 3, panel_h = s_height * 2 / 3;
+    int px = (s_width - panel_w) / 2, py = (s_height - panel_h) / 2;
+    rect(fb, px, py, panel_w, panel_h, panel);
+    rect(fb, px, py, panel_w, 7 * scale, green);
+    draw_text(fb, px + 24, py + 24, title ? title : "STALKER", scale, white);
+    draw_text(fb, px + 24, py + 24 + 14 * scale,
+              "CONTROLLER SETTINGS", scale, muted);
+    int row_y = py + panel_h / 2 - 12 * scale;
+    rect(fb, px + 16, row_y - 6, panel_w - 32, 12 * scale + 12,
+         selected == 0 ? 0x0032473B : panel);
+    rect(fb, px + 16, row_y + 14 * scale, panel_w - 32, 12 * scale + 12,
+         selected == 1 ? 0x0032473B : panel);
+    draw_text(fb, px + 30, row_y, line1 ? line1 : "STICK DEADZONE", scale,
+              selected == 0 ? green : white);
+    draw_text(fb, px + 30, row_y + 14 * scale,
+              line2 ? line2 : "LOOK SENSITIVITY", scale,
+              selected == 1 ? green : white);
+    draw_text(fb, px + 24, py + panel_h - 28 * scale,
+              "UP DOWN SELECT  LEFT RIGHT CHANGE", scale, muted);
+    draw_text(fb, px + 24, py + panel_h - 14 * scale,
+              "CROSS CLOSE  SELECT RESET", scale, muted);
+    __sync_synchronize();
+}
+
 void stalker_video_present(void)
 {
     if (!s_ready) return;
     if (!s_first_flip) {
         while (gcmGetFlipStatus() != 0) usleep(200);
         gcmResetFlipStatus();
-    } else {
-        gcmResetFlipStatus();
-    }
-
+    } else gcmResetFlipStatus();
     gcmSetFlip(s_context, s_current_fb);
     rsxFlushBuffer(s_context);
     gcmSetWaitFlip(s_context);
-
     s_current_fb ^= 1;
     set_render_target(s_current_fb);
     s_first_flip = 0;

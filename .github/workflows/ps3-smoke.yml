@@ -1,0 +1,78 @@
+name: PS3 toolchain smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/ps3-smoke.yml"
+      - "STALKER/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build-ps3-smoke-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+
+      - name: Download pinned PS3DEV toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ps3dev"
+          curl -fL --retry 3 \
+            "https://github.com/ps3dev/ps3dev/releases/download/nightly-2026-12-18/ps3dev-linux-X64.tar.gz" \
+            -o "$RUNNER_TEMP/ps3dev.tar.gz"
+          tar -xzf "$RUNNER_TEMP/ps3dev.tar.gz" -C "$RUNNER_TEMP/ps3dev"
+          PPU_GCC="$(find "$RUNNER_TEMP/ps3dev" -type f -name ppu-gcc -perm -u+x -print -quit)"
+          if [ -z "$PPU_GCC" ]; then
+            echo "ppu-gcc was not found in the pinned toolchain archive"
+            find "$RUNNER_TEMP/ps3dev" -maxdepth 4 -type d -print
+            exit 1
+          fi
+          PS3DEV_ROOT="$(dirname "$(dirname "$PPU_GCC")")"
+          if [ ! -f "$PS3DEV_ROOT/ppu_rules" ]; then
+            PS3DEV_ROOT="$(dirname "$PS3DEV_ROOT")"
+          fi
+          echo "PS3DEV=$PS3DEV_ROOT" >> "$GITHUB_ENV"
+          echo "PSL1GHT=$PS3DEV_ROOT" >> "$GITHUB_ENV"
+          echo "$PS3DEV_ROOT/bin" >> "$GITHUB_PATH"
+          echo "$PS3DEV_ROOT/ppu/bin" >> "$GITHUB_PATH"
+          echo "$PS3DEV_ROOT/spu/bin" >> "$GITHUB_PATH"
+          "$PPU_GCC" --version
+
+      - name: Check out pinned PSL1GHT samples
+        uses: actions/checkout@v4
+        with:
+          repository: ps3dev/PSL1GHT
+          ref: da792d7686392f0b42410e77a2638d2d59928f2c
+          path: PSL1GHT
+
+      - name: Build controller input test
+        working-directory: PSL1GHT/samples/input/padtest
+        run: make -j2
+
+      - name: Build RSX graphics test
+        working-directory: PSL1GHT/samples/graphics/rsxtest
+        run: make -j2
+
+      - name: Collect build outputs
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          find PSL1GHT/samples/input/padtest PSL1GHT/samples/graphics/rsxtest \
+            -type f \( -name '*.elf' -o -name '*.self' -o -name '*.map' \) \
+            -exec cp --parents {} artifacts/ \; || true
+
+      - name: Upload PS3 smoke-test binaries
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stalker-ps3-smoke-tests
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14

@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <math.h>
 #include <ppu-types.h>
 #include <rsx/rsx.h>
 #include <sysutil/video.h>
@@ -246,8 +247,100 @@ void stalker_video_draw_home(void)
               "PS3 NATIVE PORT - DEVELOPMENT BUILD", scale, white);
     draw_text(fb, px + 28, py + 140 * scale,
               "ENGINE AND GAME DATA NOT CONNECTED", scale, muted);
+    draw_text(fb, px + 28, py + panel_h - 48 * scale,
+              "CROSS - 3D TEST SCENE", scale, green);
     draw_text(fb, px + 28, py + panel_h - 34 * scale,
               "START - CONTROLLER SETTINGS", scale, white);
+    __sync_synchronize();
+}
+
+
+static void scene_pixel(u32 *fb, int x, int y, u32 color)
+{
+    if (x >= 0 && y >= 0 && x < (int)s_width && y < (int)s_height)
+        fb[y * (s_pitch / 4) + x] = color;
+}
+
+static void scene_line(u32 *fb, int x0, int y0, int x1, int y1, u32 color)
+{
+    int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+    int dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    int error = dx + dy;
+    for (;;) {
+        scene_pixel(fb, x0, y0, color);
+        if (x0 == x1 && y0 == y1) break;
+        int twice = 2 * error;
+        if (twice >= dy) { error += dy; x0 += sx; }
+        if (twice <= dx) { error += dx; y0 += sy; }
+    }
+}
+
+static int project_point(float x, float y, float z, float angle,
+                         int *screen_x, int *screen_y)
+{
+    float rx = x * cosf(angle) - z * sinf(angle);
+    float rz = x * sinf(angle) + z * cosf(angle) + 4.5f;
+    float ry = y * cosf(angle * 0.55f) - rz * 0.0f;
+    if (rz < 0.5f) return 0;
+    float focal = (float)s_height * 0.82f;
+    *screen_x = (int)((float)s_width * 0.5f + rx * focal / rz);
+    *screen_y = (int)((float)s_height * 0.53f - ry * focal / rz);
+    return 1;
+}
+
+void stalker_video_draw_scene(f32 angle)
+{
+    if (!s_ready) return;
+    wait_rsx_idle();
+    u32 *fb = s_color[s_current_fb];
+    const u32 bg = 0x000B1210;
+    const u32 grid = 0x0023342C;
+    const u32 cube = 0x0054D68A;
+    const u32 accent = 0x00D9E9DF;
+    for (u32 y = 0; y < s_height; ++y)
+        for (u32 x = 0; x < s_width; ++x)
+            fb[y * (s_pitch / 4) + x] = bg;
+
+    /* Perspective ground grid: a lightweight CPU diagnostic, not the final RSX renderer. */
+    for (int i = -5; i <= 5; ++i) {
+        int ax, ay, bx, by;
+        if (project_point((float)i, 1.25f, 0.0f, angle * 0.18f, &ax, &ay) &&
+            project_point((float)i, 1.25f, 9.0f, angle * 0.18f, &bx, &by))
+            scene_line(fb, ax, ay, bx, by, grid);
+        if (project_point(-5.0f, 1.25f, (float)(i + 5) * 0.9f,
+                          angle * 0.18f, &ax, &ay) &&
+            project_point(5.0f, 1.25f, (float)(i + 5) * 0.9f,
+                          angle * 0.18f, &bx, &by))
+            scene_line(fb, ax, ay, bx, by, grid);
+    }
+
+    const float vertices[8][3] = {
+        {-1,-1,-1},{1,-1,-1},{1,1,-1},{-1,1,-1},
+        {-1,-1,1},{1,-1,1},{1,1,1},{-1,1,1}
+    };
+    const int edges[12][2] = {
+        {0,1},{1,2},{2,3},{3,0},{4,5},{5,6},
+        {6,7},{7,4},{0,4},{1,5},{2,6},{3,7}
+    };
+    int sx[8], sy[8], valid[8];
+    for (int i = 0; i < 8; ++i)
+        valid[i] = project_point(vertices[i][0], vertices[i][1],
+                                 vertices[i][2], angle, &sx[i], &sy[i]);
+    for (int i = 0; i < 12; ++i) {
+        int a = edges[i][0], b = edges[i][1];
+        if (valid[a] && valid[b])
+            scene_line(fb, sx[a], sy[a], sx[b], sy[b], cube);
+    }
+
+    int cx, cy;
+    if (project_point(0.0f, 0.0f, 0.0f, angle, &cx, &cy)) {
+        scene_line(fb, cx - 7, cy, cx + 7, cy, accent);
+        scene_line(fb, cx, cy - 7, cx, cy + 7, accent);
+    }
+    int scale = s_width >= 1280 ? 3 : 2;
+    draw_text(fb, 24, 20, "CPU 3D DIAGNOSTIC", scale, accent);
+    draw_text(fb, 24, 20 + 12 * scale,
+              "CROSS CLOSE  CIRCLE HOME", scale, 0x0096A69B);
     __sync_synchronize();
 }
 

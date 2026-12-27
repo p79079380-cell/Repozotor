@@ -51,8 +51,9 @@ int main(void)
         if (s_exit_requested) break;
 
         stalker_input_poll(&pad);
+        u32 menu_was_open = menu.opened;
         stalker_menu_update(&menu, &pad, &previous_buttons);
-        if (!menu.opened) {
+        if (!menu_was_open && !menu.opened) {
             if (pad.cross && !scene_previous_cross) scene_open = !scene_open;
             if (pad.circle) scene_open = 0;
         }

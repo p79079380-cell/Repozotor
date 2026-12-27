@@ -12,7 +12,7 @@ int main(void)
     StalkerPadState pad;
     StalkerMenuState menu;
     u32 previous_buttons = 0;
-    u32 clear_color;
+    char line1[64], line2[64];
 
     stalker_menu_init(&menu);
     if (stalker_video_init() != 0) {
@@ -32,10 +32,13 @@ int main(void)
         stalker_input_set_deadzone(menu.deadzone);
         stalker_input_set_sensitivity(menu.sensitivity);
 
-        clear_color = 0x00101810;
-        if (menu.opened)
-            clear_color = menu.selected == 0 ? 0x00102A18 : 0x00182A10;
-        stalker_video_begin_frame(clear_color);
+        if (menu.opened) {
+            snprintf(line1, sizeof(line1), "STICK DEADZONE: %u", (unsigned)menu.deadzone);
+            snprintf(line2, sizeof(line2), "LOOK SENSITIVITY: %u%%", (unsigned)menu.sensitivity);
+            stalker_video_draw_menu("STALKER", line1, line2, menu.selected);
+        } else {
+            stalker_video_begin_frame(0x00101810);
+        }
         stalker_video_present();
         usleep(1000);
     }

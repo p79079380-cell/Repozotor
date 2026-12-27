@@ -32,7 +32,7 @@ FCGFILES := $(notdir $(wildcard $(SHADERS)/*.fcg))
 VPOFILES := $(VCGFILES:.vcg=.vpo)
 FPOFILES := $(FCGFILES:.fcg=.fpo)
 export LD := $(CC)
-export OFILES := $(CFILES:.c=.o) $(CPPFILES:.cpp=.o) $(VPOFILES:.vpo=.vpo.o) $(FPOFILES:.fpo=.fpo.o)
+export OFILES := $(VPOFILES:.vpo=.vpo.o) $(FPOFILES:.fpo=.fpo.o) $(CFILES:.c=.o) $(CPPFILES:.cpp=.o)
 export INCLUDE := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) $(LIBPSL1GHT_INC) -I$(CURDIR)/$(BUILD)
 export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib) $(LIBPSL1GHT_LIB)
 .PHONY: all clean pkg

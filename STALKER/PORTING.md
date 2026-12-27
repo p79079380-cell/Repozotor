@@ -16,9 +16,9 @@ The open-source engine code does not include the commercial game data. The user 
 ## Technical workstreams
 
 1. **Source and license audit**
-   - Identify the exact Shadow of Chernobyl engine source revision and its license.
-   - Separate reusable engine code from platform-specific Windows code.
-   - Record third-party dependencies and their licenses.
+   - [x] Identify the Shadow of Chernobyl source baseline and record its upstream commit/license (see [ENGINE_AUDIT.md](ENGINE_AUDIT.md)).
+   - [x] Confirm the legacy source uses Visual Studio projects and Direct3D 9 renderers; a native RSX renderer is required.
+   - [ ] Separate reusable runtime code from Windows/editor tooling and audit third-party dependencies file by file.
 
 2. **PS3 toolchain**
    - Establish a reproducible PSL1GHT/PS3DEV build environment.
@@ -57,8 +57,9 @@ A minimal PS3 homebrew ELF that starts, initializes video and controller input, 
 
 ## Current checklist
 
-- [ ] Confirm exact upstream engine revision for Shadow of Chernobyl.
-- [ ] Audit dependencies and platform-specific code.
+- [x] Confirm exact upstream engine revision for Shadow of Chernobyl.
+- [x] Record major platform blockers and license restrictions.
+- [ ] Complete detailed runtime dependency and third-party license audit.
 - [ ] Set up and verify PS3DEV/PSL1GHT toolchain.
 - [ ] Build and test a minimal PS3 video/input ELF.
 - [ ] Begin platform abstraction layer.

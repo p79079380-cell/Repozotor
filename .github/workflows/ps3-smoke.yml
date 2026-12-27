@@ -55,6 +55,16 @@ jobs:
         working-directory: PSL1GHT/samples/input/padtest
         run: make -j2
 
+      - name: Adapt pinned RSX sample to current PSL1GHT API
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The pinned sample uses a removed compatibility name. The current
+          # API exposes the equivalent operation as rsxUpdateFragmentProgramLocation.
+          sed -i 's/rsxSetUpdateFragmentProgramParameter/rsxUpdateFragmentProgramLocation/g' \
+            PSL1GHT/samples/graphics/rsxtest/source/main.cpp
+          grep -n "rsxUpdateFragmentProgramLocation" PSL1GHT/samples/graphics/rsxtest/source/main.cpp
+
       - name: Build RSX graphics test
         working-directory: PSL1GHT/samples/graphics/rsxtest
         # Shader headers are generated during the build; serialize to avoid a race.

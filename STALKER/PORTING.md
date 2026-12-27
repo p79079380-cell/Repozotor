@@ -9,7 +9,7 @@
 
 ## Important status
 
-This repository contains a native PS3 diagnostic prototype, not a playable S.T.A.L.K.E.R. port. CI now builds a prototype PKG. The application has a minimal video/controller menu, a CPU-rendered wireframe test scene, and an RSX shader path that submits three independently transformed indexed cubes (shared 8-vertex/36-index mesh) using an RSX vertex buffer and vertex/fragment programs. The current cube projection is CPU-transformed; an RSX Z-buffer clear and LESS depth test are now enabled, but visual correctness still needs a console test. The shader path has compiled and packaged in CI, but has not yet been visually validated on a real PS3. The PKG contains no S.T.A.L.K.E.R. engine or game data.
+This repository contains a native PS3 diagnostic prototype, not a playable S.T.A.L.K.E.R. port. CI now builds a prototype PKG. The application has a minimal video/controller menu, a CPU-rendered wireframe test scene, and an RSX shader path that submits three independently transformed indexed cubes (shared 8-vertex/36-index mesh) using an RSX vertex buffer and vertex/fragment programs. The current cube projection is CPU-transformed; an RSX Z-buffer clear and LESS depth test are now enabled. Vertex data is staged in temporary CPU memory and copied to the object's RSX slice only after all eight vertices pass the camera-plane check, preventing stale/partially updated geometry; full triangle clipping is still future work. Visual correctness still needs a console test. The shader path has compiled and packaged in CI, but has not yet been visually validated on a real PS3. The PKG contains no S.T.A.L.K.E.R. engine or game data.
 
 The open-source engine code does not include the commercial game data. The user must supply legally obtained game assets; no proprietary assets are stored here.
 
@@ -39,6 +39,7 @@ The open-source engine code does not include the commercial game data. The user 
    - [x] Add RSX framebuffer/depth allocation cleanup on normal shutdown and partial initialization failure (CI compile passed; hardware validation pending).
    - [x] Add an initial RSX shader path with indexed geometry, vertex/fragment programs, and per-object vertex-buffer slices (CI compile/package passed; console visual test pending).
    - [x] Add explicit model/view/perspective matrix composition on the PPU and a 65-degree camera projection; the RSX currently receives clip-space vertices.
+   - [x] Stage transformed vertices before updating each RSX slice and conservatively reject objects crossing behind the camera plane to avoid stale vertex data.
    - [ ] Replace the diagnostic cubes with reusable indexed meshes, move matrix transforms into RSX vertex shaders, add lit scene geometry, and create a reduced renderer profile.
 
 5. **Audio and game systems**
@@ -52,7 +53,7 @@ The open-source engine code does not include the commercial game data. The user 
 
 ## First milestone
 
-A minimal PS3 homebrew diagnostic ELF/SELF and PKG now build in CI. The application initializes video and controller input, displays a settings menu, and includes a CPU-rendered wireframe diagnostic. A separate initial RSX path now compiles vertex and fragment shaders, updates three distinct eight-vertex RSX buffer slices for independently positioned/rotated cubes, composes model/view/perspective matrices on the PPU, clears the attached Z-buffer, enables LESS depth comparisons/writes, and submits the shared indexed mesh three times. The RSX still receives clip-space vertices; matrix uniforms and transforms in the vertex shader remain future work. This is the first GPU geometry step, not yet a complete game renderer. The next milestone is to validate the image on real hardware and expand the path to reusable meshes, transforms, depth testing, and scene rendering.
+A minimal PS3 homebrew diagnostic ELF/SELF and PKG now build in CI. The application initializes video and controller input, displays a settings menu, and includes a CPU-rendered wireframe diagnostic. A separate initial RSX path now compiles vertex and fragment shaders, updates three distinct eight-vertex RSX buffer slices for independently positioned/rotated cubes, composes model/view/perspective matrices on the PPU, clears the attached Z-buffer, enables LESS depth comparisons/writes, and submits the shared indexed mesh three times. The RSX still receives clip-space vertices; matrix uniforms and transforms in the vertex shader remain future work. This is the first GPU geometry step, not yet a complete game renderer. The next milestone is to validate the image on real hardware and expand the path to reusable meshes, proper triangle clipping, RSX-side transforms, lighting, and scene rendering.
 
 ## References
 

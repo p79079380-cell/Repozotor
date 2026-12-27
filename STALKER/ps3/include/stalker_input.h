@@ -14,6 +14,7 @@ s32 stalker_input_init(void);
 void stalker_input_poll(StalkerPadState *state);
 void stalker_input_set_deadzone(u32 value);
 void stalker_input_set_sensitivity(u32 percent);
+void stalker_input_rumble(u8 small_motor, u8 large_motor);
 void stalker_input_shutdown(void);
 
 #endif

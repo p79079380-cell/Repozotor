@@ -4,12 +4,12 @@
 
 - Console: PlayStation 3, including Super Slim with HEN.
 - First game target: S.T.A.L.K.E.R.: Shadow of Chernobyl.
-- Output goal: installable homebrew package (`.pkg`) after a working native build exists.
+- Output goal: installable homebrew package (.pkg) after a working native build exists.
 - Initial graphics target: 480p/720p modes; performance targets must be measured on real hardware.
 
 ## Important status
 
-This repository currently contains planning/scaffolding only. There is no working PS3 engine port, executable, or PKG yet. A PC OpenXRay build is not a PS3 build.
+This repository contains a native PS3 diagnostic prototype, not a playable S.T.A.L.K.E.R. port. The prototype has a minimal video/controller menu and a CPU-rendered wireframe test scene. CI has compiled its ELF/SELF; a new CI step is being added to produce a prototype PKG. Even if that PKG builds, it is only a diagnostic homebrew app: it does not contain the S.T.A.L.K.E.R. engine or game data, and has not yet been tested on a console.
 
 The open-source engine code does not include the commercial game data. The user must supply legally obtained game assets; no proprietary assets are stored here.
 
@@ -23,7 +23,8 @@ The open-source engine code does not include the commercial game data. The user 
 2. **PS3 toolchain**
    - [x] Establish a reproducible PSL1GHT/PS3DEV build environment in CI.
    - [x] Verify compiler, linker, and required system libraries with pinned smoke tests.
-   - [x] Build the minimal PS3 ELF skeleton; packaging tools and on-console launch remain unverified.
+   - [x] Build the minimal PS3 ELF/SELF skeleton in CI.
+   - [ ] Build and inspect the first prototype PKG in CI; installation and launch remain unverified on-console.
 
 3. **Platform layer**
    - Replace Windows-specific entry points, threading, timing, file access, and synchronization.
@@ -35,7 +36,8 @@ The open-source engine code does not include the commercial game data. The user 
    - Audit renderer assumptions and unsupported graphics APIs.
    - [x] Build the upstream RSX graphics test in CI; the project's own renderer still needs real-console validation.
    - [x] Add a rotating wireframe cube and perspective ground grid as a CPU-rendered 3D diagnostic in the framebuffer (not yet RSX 3D geometry).
-   - [ ] Release RSX framebuffer/depth allocations on normal shutdown and every partial initialization failure (CI compile pending).
+   - [x] Add RSX framebuffer/depth allocation cleanup on normal shutdown and partial initialization failure (CI compile passed; hardware validation pending).
+   - [ ] Integrate RSX vertex buffers and shaders into the project's renderer.
    - Implement a deliberately reduced RSX renderer profile before attempting full feature parity.
 
 5. **Audio and game systems**
@@ -43,13 +45,13 @@ The open-source engine code does not include the commercial game data. The user 
    - Validate memory use, resource streaming, and save/load behavior on hardware.
 
 6. **Packaging and validation**
-   - Produce a debug ELF first, then a HEN-compatible package.
+   - [ ] Produce and inspect the first prototype PKG in CI.
    - Test installation, launch, controller input, logs, and stability on a real PS3.
    - Do not claim an FPS target until measured on hardware.
 
 ## First milestone
 
-A minimal PS3 homebrew ELF that starts and initializes video and controller input is now compiling in CI. A rotating wireframe diagnostic scene is now included, rendered by the PPU into the framebuffer; it is not hardware-accelerated 3D geometry. The next milestone is to verify it on a real console, then replace this diagnostic path with RSX vertex buffers and shaders.
+A minimal PS3 homebrew diagnostic ELF/SELF now compiles in CI. It initializes video and controller input, displays a settings menu, and includes a rotating wireframe diagnostic rendered by the PPU into the framebuffer; it is not hardware-accelerated 3D geometry. The build is being extended to emit a prototype PKG artifact for console testing. The next graphics milestone is to integrate RSX vertex buffers and shaders into this application.
 
 ## References
 
@@ -70,5 +72,5 @@ A minimal PS3 homebrew ELF that starts and initializes video and controller inpu
 - [x] Add visible text/menu rendering and persist controller settings (CI build passes; PS3 hardware test pending).
 - [x] Add clean PS3 XMB exit callback and clear stale DualShock 3 state on disconnect (compiled in CI; hardware behavior pending).
 - [x] Add a controller-toggleable CPU 3D diagnostic scene.
-- [ ] Implement RSX vertex-buffer and shader rendering (PSL1GHT `rsxtest` API audited; project integration not yet done).
+- [ ] Implement RSX vertex-buffer and shader rendering (PSL1GHT rsxtest API audited; project integration not yet done).
 - [ ] Begin platform abstraction layer.

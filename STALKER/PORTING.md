@@ -62,5 +62,6 @@ A minimal PS3 homebrew ELF that starts, initializes video and controller input, 
 - [ ] Complete detailed runtime dependency and third-party license audit.
 - [x] Select and pin a PS3DEV/PSL1GHT toolchain release for CI.
 - [ ] Install/verify the toolchain in CI and compile the first ELF.
-- [x] Build a minimal PS3 video/input ELF in CI (hardware display test still pending).\n- [x] Add DualShock 3 settings state: adjustable stick deadzone and look sensitivity.\n- [ ] Add visible text/menu rendering and persist controller settings.
+- [x] Build a minimal PS3 video/input ELF in CI (hardware display test still pending).\n- [x] Add DualShock 3 settings state: adjustable stick deadzone and look sensitivity.\n- [x] Add visible text/menu rendering and persist controller settings (CI build passes; PS3 hardware test pending).
+- [x] Add clean PS3 XMB exit callback and clear stale DualShock 3 state on disconnect (CI verification pending).
 - [ ] Begin platform abstraction layer.

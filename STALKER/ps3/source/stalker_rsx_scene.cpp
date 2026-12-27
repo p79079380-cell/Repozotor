@@ -15,8 +15,12 @@ static u32 *s_fp_buffer = NULL;
 static u32 s_fp_offset = 0;
 static float *s_vertices = NULL;
 static u16 *s_indices = NULL;
+static float *s_ground_vertices = NULL;
+static u16 *s_ground_indices = NULL;
 static u32 s_vertex_offset = 0;
 static u32 s_index_offset = 0;
+static u32 s_ground_vertex_offset = 0;
+static u32 s_ground_index_offset = 0;
 static rsxProgramConst *s_tint = NULL;
 static rsxProgramConst *s_projection = NULL;
 static rsxProgramConst *s_model_view = NULL;
@@ -49,7 +53,10 @@ s32 stalker_rsx_scene_init(gcmContextData *context, u32 width, u32 height)
         sizeof(float) * STALKER_VERTEX_STRIDE * STALKER_SCENE_OBJECT_COUNT);
     s_indices = (u16 *)rsxMemalign(128,
         sizeof(u16) * STALKER_MESH_INDEX_COUNT);
-    if (!s_fp_buffer || !s_vertices || !s_indices) {
+    s_ground_vertices = (float *)rsxMemalign(128, sizeof(float) * 12);
+    s_ground_indices = (u16 *)rsxMemalign(128, sizeof(u16) * 6);
+    if (!s_fp_buffer || !s_vertices || !s_indices ||
+        !s_ground_vertices || !s_ground_indices) {
         stalker_rsx_scene_shutdown();
         return -2;
     }
@@ -57,7 +64,9 @@ s32 stalker_rsx_scene_init(gcmContextData *context, u32 width, u32 height)
     memcpy(s_fp_buffer, s_fp_code, fp_size);
     if (rsxAddressToOffset(s_fp_buffer, &s_fp_offset) != 0 ||
         rsxAddressToOffset(s_vertices, &s_vertex_offset) != 0 ||
-        rsxAddressToOffset(s_indices, &s_index_offset) != 0) {
+        rsxAddressToOffset(s_indices, &s_index_offset) != 0 ||
+        rsxAddressToOffset(s_ground_vertices, &s_ground_vertex_offset) != 0 ||
+        rsxAddressToOffset(s_ground_indices, &s_ground_index_offset) != 0) {
         stalker_rsx_scene_shutdown();
         return -3;
     }
@@ -77,6 +86,14 @@ s32 stalker_rsx_scene_init(gcmContextData *context, u32 width, u32 height)
         0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5
     };
     memcpy(s_indices, cube_indices, sizeof(cube_indices));
+    /* Simple local-space terrain slab: two indexed triangles. */
+    const float ground[12] = {
+        -9.0f, -1.35f, 0.2f,  9.0f, -1.35f, 0.2f,
+         9.0f, -1.35f, 24.0f, -9.0f, -1.35f, 24.0f
+    };
+    const u16 ground_indices[6] = {0, 2, 1, 0, 3, 2};
+    memcpy(s_ground_vertices, ground, sizeof(ground));
+    memcpy(s_ground_indices, ground_indices, sizeof(ground_indices));
     for (unsigned object = 0; object < STALKER_SCENE_OBJECT_COUNT; ++object) {
         float *slice = s_vertices + object * STALKER_VERTEX_STRIDE;
         for (int vertex = 0; vertex < STALKER_MESH_VERTEX_COUNT; ++vertex) {
@@ -203,17 +220,37 @@ void stalker_rsx_scene_draw(f32 angle)
                        0.72f, view, tint_mid);
     draw_cube_instance(2, angle * 0.36f, 1.65f, -0.12f, 7.8f,
                        0.64f, view, tint_far);
+
+    /* A low-detail ground plane begins the reusable environment geometry. */
+    float identity[16], gpu_identity[16];
+    mat4_identity(identity);
+    mat4_transpose(gpu_identity, identity);
+    rsxBindVertexArrayAttrib(s_context, GCM_VERTEX_ATTRIB_POS, 0,
+        s_ground_vertex_offset, sizeof(float) * 3, 3,
+        GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_RSX);
+    rsxSetVertexProgramParameter(s_context, s_vp, s_model_view, gpu_identity);
+    const float ground_tint[4] = {0.12f, 0.19f, 0.14f, 1.0f};
+    rsxSetFragmentProgramParameter(s_context, s_fp, s_tint, ground_tint,
+        s_fp_offset, GCM_LOCATION_RSX);
+    rsxLoadFragmentProgramLocation(s_context, s_fp, s_fp_offset, GCM_LOCATION_RSX);
+    rsxDrawIndexArray(s_context, GCM_TYPE_TRIANGLES, s_ground_index_offset,
+        6, GCM_INDEX_TYPE_16B, GCM_LOCATION_RSX);
 }
 
 void stalker_rsx_scene_shutdown(void)
 {
     if (s_vertices) rsxFree(s_vertices);
     if (s_indices) rsxFree(s_indices);
+    if (s_ground_vertices) rsxFree(s_ground_vertices);
+    if (s_ground_indices) rsxFree(s_ground_indices);
     if (s_fp_buffer) rsxFree(s_fp_buffer);
     s_vertices = NULL;
     s_indices = NULL;
+    s_ground_vertices = NULL;
+    s_ground_indices = NULL;
     s_fp_buffer = NULL;
     s_fp_offset = s_vertex_offset = s_index_offset = 0;
+    s_ground_vertex_offset = s_ground_index_offset = 0;
     s_tint = NULL;
     s_projection = NULL;
     s_model_view = NULL;

@@ -34,7 +34,8 @@ The open-source engine code does not include the commercial game data. The user 
 4. **Rendering**
    - Audit renderer assumptions and unsupported graphics APIs.
    - [x] Build the upstream RSX graphics test in CI; the project's own renderer still needs real-console validation.
-   - Implement a deliberately reduced renderer profile before attempting full feature parity.
+   - [x] Add a rotating wireframe cube and perspective ground grid as a CPU-rendered 3D diagnostic in the framebuffer (not yet RSX 3D geometry).
+   - Implement a deliberately reduced RSX renderer profile before attempting full feature parity.
 
 5. **Audio and game systems**
    - Adapt audio output and streaming.
@@ -47,7 +48,7 @@ The open-source engine code does not include the commercial game data. The user 
 
 ## First milestone
 
-A minimal PS3 homebrew ELF that starts and initializes video and controller input is now compiling in CI. The next milestone is a real-console smoke test: verify display mode, framebuffer stability, DualShock 3 input/rumble, settings persistence, and clean XMB exit. Only after that should engine integration begin.
+A minimal PS3 homebrew ELF that starts and initializes video and controller input is now compiling in CI. A rotating wireframe diagnostic scene is now included, rendered by the PPU into the framebuffer; it is not hardware-accelerated 3D geometry. The next milestone is to verify it on a real console, then replace this diagnostic path with RSX vertex buffers and shaders.
 
 ## References
 
@@ -65,4 +66,6 @@ A minimal PS3 homebrew ELF that starts and initializes video and controller inpu
 - [x] Install/verify the pinned toolchain in CI and compile the first ELF.
 - [x] Build a minimal PS3 video/input ELF in CI (hardware display test still pending).\n- [x] Add DualShock 3 settings state: adjustable stick deadzone and look sensitivity.\n- [x] Add visible text/menu rendering and persist controller settings (CI build passes; PS3 hardware test pending).
 - [x] Add clean PS3 XMB exit callback and clear stale DualShock 3 state on disconnect (compiled in CI; hardware behavior pending).
+- [x] Add a controller-toggleable CPU 3D diagnostic scene.
+- [ ] Implement RSX vertex-buffer and shader rendering.
 - [ ] Begin platform abstraction layer.

@@ -27,10 +27,10 @@ jobs:
             "https://github.com/ps3dev/ps3dev/releases/download/nightly-2026-12-18/ps3dev-linux-X64.tar.gz" \
             -o "$RUNNER_TEMP/ps3dev.tar.gz"
           tar -xzf "$RUNNER_TEMP/ps3dev.tar.gz" -C "$RUNNER_TEMP/ps3dev"
-          PPU_GCC="$(find "$RUNNER_TEMP/ps3dev" -type f -name ppu-gcc -perm -u+x -print -quit)"
+          PPU_GCC="$(find "$RUNNER_TEMP/ps3dev" -name ppu-gcc -perm -u+x -print -quit)"
           if [ -z "$PPU_GCC" ]; then
             echo "ppu-gcc was not found in the pinned toolchain archive"
-            find "$RUNNER_TEMP/ps3dev" -maxdepth 4 -type d -print
+            find "$RUNNER_TEMP/ps3dev" -maxdepth 5 \( -name ppu-gcc -o -name powerpc64-ps3-elf-gcc \) -print
             exit 1
           fi
           PS3DEV_ROOT="$(dirname "$(dirname "$PPU_GCC")")"

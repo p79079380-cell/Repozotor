@@ -35,6 +35,7 @@ The open-source engine code does not include the commercial game data. The user 
    - Audit renderer assumptions and unsupported graphics APIs.
    - [x] Build the upstream RSX graphics test in CI; the project's own renderer still needs real-console validation.
    - [x] Add a rotating wireframe cube and perspective ground grid as a CPU-rendered 3D diagnostic in the framebuffer (not yet RSX 3D geometry).
+   - [x] Release RSX framebuffer/depth allocations on normal shutdown and every partial initialization failure (CI compile pending).
    - Implement a deliberately reduced RSX renderer profile before attempting full feature parity.
 
 5. **Audio and game systems**

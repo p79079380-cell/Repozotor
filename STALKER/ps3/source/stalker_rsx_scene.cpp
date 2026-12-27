@@ -68,38 +68,49 @@ s32 stalker_rsx_scene_init(gcmContextData *context, u32 width, u32 height)
     return 0;
 }
 
-void stalker_rsx_scene_draw(f32 angle)
-{
-    if (!s_ready) return;
+static const float s_cube_vertices[STALKER_MESH_VERTEX_COUNT][3] = {
+    {-1.0f,-1.0f,-1.0f}, { 1.0f,-1.0f,-1.0f},
+    { 1.0f, 1.0f,-1.0f}, {-1.0f, 1.0f,-1.0f},
+    {-1.0f,-1.0f, 1.0f}, { 1.0f,-1.0f, 1.0f},
+    { 1.0f, 1.0f, 1.0f}, {-1.0f, 1.0f, 1.0f}
+};
 
-    /*
-     * Transform a small world-space cube through a simple orbiting camera.
-     * The vertex shader receives clip-space XYZ; RSX still performs primitive
-     * assembly, rasterization, interpolation, and fragment shading.
-     */
-    static const float cube[STALKER_MESH_VERTEX_COUNT][3] = {
-        {-1.0f,-1.0f,-1.0f}, { 1.0f,-1.0f,-1.0f},
-        { 1.0f, 1.0f,-1.0f}, {-1.0f, 1.0f,-1.0f},
-        {-1.0f,-1.0f, 1.0f}, { 1.0f,-1.0f, 1.0f},
-        { 1.0f, 1.0f, 1.0f}, {-1.0f, 1.0f, 1.0f}
-    };
-    const float ca = cosf(angle * 0.72f);
-    const float sa = sinf(angle * 0.72f);
-    const float cb = cosf(angle * 0.43f);
-    const float sb = sinf(angle * 0.43f);
+static void draw_cube_instance(float angle, float center_x, float center_y,
+                               float center_z, float size,
+                               const float tint[4])
+{
+    const float ca = cosf(angle);
+    const float sa = sinf(angle);
+    const float cb = cosf(angle * 0.55f);
+    const float sb = sinf(angle * 0.55f);
     const float aspect = (float)s_width / (float)s_height;
     const float focal = 1.55f;
 
     for (int i = 0; i < STALKER_MESH_VERTEX_COUNT; ++i) {
-        float x = cube[i][0] * ca - cube[i][2] * sa;
-        float z = cube[i][0] * sa + cube[i][2] * ca + 4.2f;
-        float y = cube[i][1] * cb - (cube[i][2] * ca + cube[i][0] * sa) * sb;
+        float lx = s_cube_vertices[i][0] * size;
+        float ly = s_cube_vertices[i][1] * size;
+        float lz = s_cube_vertices[i][2] * size;
+        float x = lx * ca - lz * sa + center_x;
+        float z = lx * sa + lz * ca + center_z;
+        float y = ly * cb - (lz * ca + lx * sa) * sb + center_y;
         float depth = 1.0f / z;
         s_vertices[i * 3] = (x * focal * depth) / aspect;
         s_vertices[i * 3 + 1] = y * focal * depth;
-        /* Keep projected depth inside the normalized clip volume. */
         s_vertices[i * 3 + 2] = 0.25f + (z - 2.2f) * 0.12f;
     }
+
+    rsxBindVertexArrayAttrib(s_context, GCM_VERTEX_ATTRIB_POS, 0,
+        s_vertex_offset, sizeof(float) * 3, 3,
+        GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_RSX);
+    rsxSetFragmentProgramParameter(s_context, s_fp, s_tint, tint,
+        s_fp_offset, GCM_LOCATION_RSX);
+    rsxDrawIndexArray(s_context, GCM_TYPE_TRIANGLES, s_index_offset,
+        STALKER_MESH_INDEX_COUNT, GCM_INDEX_TYPE_16B, GCM_LOCATION_RSX);
+}
+
+void stalker_rsx_scene_draw(f32 angle)
+{
+    if (!s_ready) return;
 
     const float scale[4] = {
         (float)s_width * 0.5f, (float)s_height * -0.5f, 0.5f, 0.0f
@@ -110,7 +121,8 @@ void stalker_rsx_scene_draw(f32 angle)
     rsxSetViewport(s_context, 0, 0, (u16)s_width, (u16)s_height,
                    0.0f, 1.0f, scale, offset);
     rsxSetScissor(s_context, 0, 0, (u16)s_width, (u16)s_height);
-    /* Depth buffer is attached to the active gcmSurface in stalker_video.cpp. */
+
+    /* Clear only depth/stencil; the CPU diagnostic background remains visible. */
     rsxSetClearDepthStencil(s_context, 0xffffff00);
     rsxClearSurface(s_context, GCM_CLEAR_Z | GCM_CLEAR_S);
     rsxSetDepthFunc(s_context, GCM_LESS);
@@ -118,16 +130,20 @@ void stalker_rsx_scene_draw(f32 angle)
     rsxSetDepthTestEnable(s_context, GCM_TRUE);
     rsxSetShadeModel(s_context, GCM_SHADE_MODEL_SMOOTH);
 
-    rsxBindVertexArrayAttrib(s_context, GCM_VERTEX_ATTRIB_POS, 0,
-        s_vertex_offset, sizeof(float) * 3, 3,
-        GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_RSX);
     rsxLoadVertexProgram(s_context, s_vp, s_vp_code);
-    const float tint[4] = {0.20f, 0.82f, 0.48f, 1.0f};
-    rsxSetFragmentProgramParameter(s_context, s_fp, s_tint, tint,
-        s_fp_offset, GCM_LOCATION_RSX);
     rsxLoadFragmentProgramLocation(s_context, s_fp, s_fp_offset, GCM_LOCATION_RSX);
-    rsxDrawIndexArray(s_context, GCM_TYPE_TRIANGLES, s_index_offset,
-        STALKER_MESH_INDEX_COUNT, GCM_INDEX_TYPE_16B, GCM_LOCATION_RSX);
+
+    /*
+     * Three independently transformed cubes share one indexed mesh and RSX
+     * buffers. Their different depths exercise the Z-buffer in one frame.
+     */
+    const float tint_near[4] = {0.20f, 0.82f, 0.48f, 1.0f};
+    const float tint_mid[4] = {0.22f, 0.62f, 0.92f, 1.0f};
+    const float tint_far[4] = {0.88f, 0.68f, 0.24f, 1.0f};
+
+    draw_cube_instance(angle * 0.72f, -1.55f, 0.0f, 5.0f, 0.82f, tint_near);
+    draw_cube_instance(-angle * 0.48f, 0.0f, 0.15f, 6.4f, 0.72f, tint_mid);
+    draw_cube_instance(angle * 0.36f, 1.65f, -0.12f, 7.8f, 0.64f, tint_far);
 }
 
 void stalker_rsx_scene_shutdown(void)

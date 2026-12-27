@@ -28,10 +28,10 @@ int main(void)
     for (;;) {
         stalker_input_poll(&pad);
         stalker_menu_update(&menu, &pad, &previous_buttons);
+        stalker_menu_save(&menu);
         stalker_input_set_deadzone(menu.deadzone);
         stalker_input_set_sensitivity(menu.sensitivity);
 
-        /* Temporary visual state marker; text overlay is a separate task. */
         clear_color = 0x00101810;
         if (menu.opened)
             clear_color = menu.selected == 0 ? 0x00102A18 : 0x00182A10;

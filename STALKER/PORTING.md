@@ -9,7 +9,7 @@
 
 ## Important status
 
-This repository contains a native PS3 diagnostic prototype, not a playable S.T.A.L.K.E.R. port. CI now builds a prototype PKG. The application has a minimal video/controller menu, a CPU-rendered wireframe test scene, and an RSX shader path that submits a rotating indexed cube (8 dynamic vertices, 36 indices) using an RSX vertex buffer and vertex/fragment programs. The current cube projection is CPU-transformed; an RSX Z-buffer clear and LESS depth test are now enabled, but visual correctness still needs a console test. The shader path has compiled and packaged in CI, but has not yet been visually validated on a real PS3. The PKG contains no S.T.A.L.K.E.R. engine or game data.
+This repository contains a native PS3 diagnostic prototype, not a playable S.T.A.L.K.E.R. port. CI now builds a prototype PKG. The application has a minimal video/controller menu, a CPU-rendered wireframe test scene, and an RSX shader path that submits three independently transformed indexed cubes (shared 8-vertex/36-index mesh) using an RSX vertex buffer and vertex/fragment programs. The current cube projection is CPU-transformed; an RSX Z-buffer clear and LESS depth test are now enabled, but visual correctness still needs a console test. The shader path has compiled and packaged in CI, but has not yet been visually validated on a real PS3. The PKG contains no S.T.A.L.K.E.R. engine or game data.
 
 The open-source engine code does not include the commercial game data. The user must supply legally obtained game assets; no proprietary assets are stored here.
 
@@ -38,7 +38,7 @@ The open-source engine code does not include the commercial game data. The user 
    - [x] Add a rotating wireframe cube and perspective ground grid as a CPU-rendered 3D diagnostic in the framebuffer.
    - [x] Add RSX framebuffer/depth allocation cleanup on normal shutdown and partial initialization failure (CI compile passed; hardware validation pending).
    - [x] Add an initial RSX shader path with a dynamic indexed mesh, vertex buffer, and vertex/fragment programs (CI compile/package passed; console visual test pending).
-   - [ ] Replace the diagnostic cube with reusable indexed meshes, a proper camera/matrix path, multiple scene objects, and a reduced renderer profile.
+   - [ ] Replace the diagnostic cubes with reusable indexed meshes, a proper camera/matrix path, lit scene geometry, and a reduced renderer profile.
 
 5. **Audio and game systems**
    - Adapt audio output and streaming.
@@ -51,7 +51,7 @@ The open-source engine code does not include the commercial game data. The user 
 
 ## First milestone
 
-A minimal PS3 homebrew diagnostic ELF/SELF and PKG now build in CI. The application initializes video and controller input, displays a settings menu, and includes a CPU-rendered wireframe diagnostic. A separate initial RSX path now compiles vertex and fragment shaders, updates an eight-vertex buffer, clears the attached Z-buffer, enables LESS depth comparisons/writes, and submits an indexed cube (12 triangles) to the RSX. This is the first GPU geometry step, not yet a complete game renderer. The next milestone is to validate the image on real hardware and expand the path to reusable meshes, transforms, depth testing, and scene rendering.
+A minimal PS3 homebrew diagnostic ELF/SELF and PKG now build in CI. The application initializes video and controller input, displays a settings menu, and includes a CPU-rendered wireframe diagnostic. A separate initial RSX path now compiles vertex and fragment shaders, updates a shared eight-vertex buffer for three differently positioned/rotated cubes, clears the attached Z-buffer, enables LESS depth comparisons/writes, and submits the indexed mesh three times. This is the first GPU geometry step, not yet a complete game renderer. The next milestone is to validate the image on real hardware and expand the path to reusable meshes, transforms, depth testing, and scene rendering.
 
 ## References
 
@@ -72,7 +72,7 @@ A minimal PS3 homebrew diagnostic ELF/SELF and PKG now build in CI. The applicat
 - [x] Add visible text/menu rendering and persist controller settings (CI build passes; PS3 hardware test pending).
 - [x] Add clean PS3 XMB exit callback and clear stale DualShock 3 state on disconnect (compiled in CI; hardware behavior pending).
 - [x] Add a controller-toggleable CPU 3D diagnostic scene.
-- [x] Compile and package the RSX indexed-cube path with depth testing enabled in CI.
+- [x] Compile and package the RSX three-object indexed-mesh path with depth testing enabled in CI.
 - [ ] Validate RSX shader output and controller behavior on a real PS3.
 - [ ] Expand RSX rendering into a reusable scene renderer.
 - [ ] Begin platform abstraction layer.

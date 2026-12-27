@@ -1,8 +1,11 @@
 void main
 (
     float3 vertexPosition : POSITION,
+    uniform float4x4 projMatrix,
+    uniform float4x4 modelViewMatrix,
     out float4 ePosition : POSITION
 )
 {
-    ePosition = float4(vertexPosition, 1.0f);
+    ePosition = mul(projMatrix,
+        mul(modelViewMatrix, float4(vertexPosition, 1.0f)));
 }

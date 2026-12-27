@@ -2,12 +2,13 @@
 #define STALKER_RSX_SCENE_H
 
 #include <ppu-types.h>
+#include <rsx/rsx.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-s32 stalker_rsx_scene_init(void);
+s32 stalker_rsx_scene_init(gcmContextData *context, u32 width, u32 height);
 void stalker_rsx_scene_draw(f32 angle);
 void stalker_rsx_scene_shutdown(void);
 

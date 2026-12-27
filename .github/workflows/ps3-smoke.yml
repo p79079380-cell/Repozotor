@@ -57,7 +57,8 @@ jobs:
 
       - name: Build RSX graphics test
         working-directory: PSL1GHT/samples/graphics/rsxtest
-        run: make -j2
+        # Shader headers are generated during the build; serialize to avoid a race.
+        run: make -j1
 
       - name: Collect build outputs
         if: always()

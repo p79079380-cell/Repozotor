@@ -79,7 +79,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p artifacts
-          find PSL1GHT/samples/input/padtest PSL1GHT/samples/graphics/rsxtest \
+          find PSL1GHT/samples/input/padtest PSL1GHT/samples/graphics/rsxtest STALKER/ps3 \
             -type f \( -name '*.elf' -o -name '*.self' -o -name '*.map' \) \
             -exec cp --parents {} artifacts/ \; || true
 

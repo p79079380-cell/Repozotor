@@ -110,8 +110,12 @@ void stalker_rsx_scene_draw(f32 angle)
     rsxSetViewport(s_context, 0, 0, (u16)s_width, (u16)s_height,
                    0.0f, 1.0f, scale, offset);
     rsxSetScissor(s_context, 0, 0, (u16)s_width, (u16)s_height);
-    rsxSetDepthTestEnable(s_context, GCM_FALSE);
-    rsxSetDepthWriteEnable(s_context, 0);
+    /* Depth buffer is attached to the active gcmSurface in stalker_video.cpp. */
+    rsxSetClearDepthValue(s_context, 0xffffff00);
+    rsxClearSurface(s_context, GCM_CLEAR_Z | GCM_CLEAR_S);
+    rsxSetDepthFunc(s_context, GCM_LESS);
+    rsxSetDepthWriteEnable(s_context, GCM_TRUE);
+    rsxSetDepthTestEnable(s_context, GCM_TRUE);
     rsxSetShadeModel(s_context, GCM_SHADE_MODEL_SMOOTH);
 
     rsxBindVertexArrayAttrib(s_context, GCM_VERTEX_ATTRIB_POS, 0,

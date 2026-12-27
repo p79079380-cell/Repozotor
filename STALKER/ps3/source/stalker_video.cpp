@@ -222,6 +222,35 @@ void stalker_video_draw_menu(const char *title, const char *line1,
     __sync_synchronize();
 }
 
+
+void stalker_video_draw_home(void)
+{
+    if (!s_ready) return;
+    wait_rsx_idle();
+    u32 *fb = s_color[s_current_fb];
+    const u32 bg = 0x00101713, panel = 0x00202B24;
+    const u32 white = 0x00E7EEE9, muted = 0x0096A69B;
+    const u32 green = 0x004BC477;
+    for (u32 y = 0; y < s_height; ++y)
+        for (u32 x = 0; x < s_width; ++x)
+            fb[y * (s_pitch / 4) + x] = bg;
+    int scale = s_width >= 1280 ? 3 : 2;
+    int panel_w = s_width * 3 / 4, panel_h = s_height * 2 / 3;
+    int px = (s_width - panel_w) / 2, py = (s_height - panel_h) / 2;
+    rect(fb, px, py, panel_w, panel_h, panel);
+    rect(fb, px, py, panel_w, 7 * scale, green);
+    draw_text(fb, px + 28, py + 28, "S T A L K E R", scale * 2, white);
+    draw_text(fb, px + 28, py + 72 * scale,
+              "SHADOW OF CHERNOBYL", scale, green);
+    draw_text(fb, px + 28, py + 104 * scale,
+              "PS3 NATIVE PORT - DEVELOPMENT BUILD", scale, white);
+    draw_text(fb, px + 28, py + 140 * scale,
+              "ENGINE AND GAME DATA NOT CONNECTED", scale, muted);
+    draw_text(fb, px + 28, py + panel_h - 34 * scale,
+              "START - CONTROLLER SETTINGS", scale, white);
+    __sync_synchronize();
+}
+
 void stalker_video_present(void)
 {
     if (!s_ready) return;

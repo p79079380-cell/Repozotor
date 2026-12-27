@@ -55,9 +55,9 @@ jobs:
         working-directory: PSL1GHT/samples/input/padtest
         run: make -j2
 
-      - name: Build STALKER PS3 platform skeleton
+      - name: Build STALKER PS3 installable prototype package
         working-directory: STALKER/ps3
-        run: make -j1
+        run: make -j1 pkg
 
       - name: Adapt pinned RSX sample to current PSL1GHT API
         shell: bash
@@ -80,10 +80,10 @@ jobs:
         run: |
           mkdir -p artifacts
           find PSL1GHT/samples/input/padtest PSL1GHT/samples/graphics/rsxtest STALKER/ps3 \
-            -type f \( -name '*.elf' -o -name '*.self' -o -name '*.map' \) \
+            -type f \( -name '*.elf' -o -name '*.self' -o -name '*.pkg' -o -name '*.map' \) \
             -exec cp --parents {} artifacts/ \; || true
 
-      - name: Upload PS3 smoke-test binaries
+      - name: Upload PS3 smoke-test binaries and package
         if: always()
         uses: actions/upload-artifact@v4
         with:

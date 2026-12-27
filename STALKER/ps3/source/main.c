@@ -1,11 +1,23 @@
 #include <stdio.h>
 #include <unistd.h>
 #include <sys/process.h>
+#include <sysutil/sysutil.h>
 #include "stalker_input.h"
 #include "stalker_video.h"
 #include "stalker_menu.h"
 
 SYS_PROCESS_PARAM(1001, 0x100000);
+
+static volatile int s_exit_requested = 0;
+
+static void stalker_sysutil_callback(u64 status, u64 param, void *userdata)
+{
+    (void)param;
+    (void)userdata;
+    if (status == SYSUTIL_EXIT_GAME) {
+        s_exit_requested = 1;
+    }
+}
 
 int main(void)
 {
@@ -16,16 +28,25 @@ int main(void)
 
     stalker_menu_init(&menu);
     if (stalker_video_init() != 0) {
-        fprintf(stderr, "STALKER: RSX video initialization failed.\n");
+        fprintf(stderr, "STALKER: RSX video initialization failed.\\n");
         return 1;
     }
     if (stalker_input_init() != 0) {
-        fprintf(stderr, "STALKER: DualShock 3 initialization failed.\n");
+        fprintf(stderr, "STALKER: DualShock 3 initialization failed.\\n");
         stalker_video_shutdown();
         return 2;
     }
+    if (sysUtilRegisterCallback(SYSUTIL_EVENT_SLOT0, stalker_sysutil_callback, NULL) != SYSUTIL_OK) {
+        fprintf(stderr, "STALKER: system callback registration failed.\\n");
+        stalker_input_shutdown();
+        stalker_video_shutdown();
+        return 3;
+    }
 
-    for (;;) {
+    while (!s_exit_requested) {
+        sysUtilCheckCallback();
+        if (s_exit_requested) break;
+
         stalker_input_poll(&pad);
         stalker_menu_update(&menu, &pad, &previous_buttons);
         stalker_menu_save(&menu);
@@ -43,6 +64,7 @@ int main(void)
         usleep(1000);
     }
 
+    sysUtilUnregisterCallback(SYSUTIL_EVENT_SLOT0);
     stalker_input_shutdown();
     stalker_video_shutdown();
     return 0;

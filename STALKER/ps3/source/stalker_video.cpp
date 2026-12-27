@@ -7,6 +7,7 @@
 #include <rsx/rsx.h>
 #include <sysutil/video.h>
 #include "stalker_video.h"
+#include "stalker_rsx_scene.h"
 
 #define STALKER_HOST_SIZE (128 * 1024 * 1024)
 #define STALKER_CB_SIZE   0x80000
@@ -131,6 +132,8 @@ s32 stalker_video_init(void)
     s_first_flip = 1;
     set_render_target(s_current_fb);
     s_ready = 1;
+    /* Keep the CPU diagnostic available if shader setup fails. */
+    (void)stalker_rsx_scene_init(s_context, s_width, s_height);
     return 0;
 }
 
@@ -360,6 +363,7 @@ void stalker_video_draw_scene(f32 angle)
     draw_text(fb, 24, 20, "CPU 3D DIAGNOSTIC", scale, accent);
     draw_text(fb, 24, 20 + 12 * scale,
               "CROSS CLOSE  CIRCLE HOME", scale, 0x0096A69B);
+    stalker_rsx_scene_draw(angle);
     __sync_synchronize();
 }
 
@@ -380,6 +384,7 @@ void stalker_video_present(void)
 
 void stalker_video_shutdown(void)
 {
+    if (s_context) stalker_rsx_scene_shutdown();
     if (s_context) {
         rsxFinish(s_context, 1);
         s_context = NULL;

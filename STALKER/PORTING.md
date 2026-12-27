@@ -35,7 +35,7 @@ The open-source engine code does not include the commercial game data. The user 
    - Audit renderer assumptions and unsupported graphics APIs.
    - [x] Build the upstream RSX graphics test in CI; the project's own renderer still needs real-console validation.
    - [x] Add a rotating wireframe cube and perspective ground grid as a CPU-rendered 3D diagnostic in the framebuffer (not yet RSX 3D geometry).
-   - [x] Release RSX framebuffer/depth allocations on normal shutdown and every partial initialization failure (CI compile pending).
+   - [ ] Release RSX framebuffer/depth allocations on normal shutdown and every partial initialization failure (CI compile pending).
    - Implement a deliberately reduced RSX renderer profile before attempting full feature parity.
 
 5. **Audio and game systems**
@@ -65,7 +65,9 @@ A minimal PS3 homebrew ELF that starts and initializes video and controller inpu
 - [ ] Complete detailed runtime dependency and third-party license audit.
 - [x] Select and pin a PS3DEV/PSL1GHT toolchain release for CI.
 - [x] Install/verify the pinned toolchain in CI and compile the first ELF.
-- [x] Build a minimal PS3 video/input ELF in CI (hardware display test still pending).\n- [x] Add DualShock 3 settings state: adjustable stick deadzone and look sensitivity.\n- [x] Add visible text/menu rendering and persist controller settings (CI build passes; PS3 hardware test pending).
+- [x] Build a minimal PS3 video/input ELF in CI (hardware display test still pending).
+- [x] Add DualShock 3 settings state: adjustable stick deadzone and look sensitivity.
+- [x] Add visible text/menu rendering and persist controller settings (CI build passes; PS3 hardware test pending).
 - [x] Add clean PS3 XMB exit callback and clear stale DualShock 3 state on disconnect (compiled in CI; hardware behavior pending).
 - [x] Add a controller-toggleable CPU 3D diagnostic scene.
 - [ ] Implement RSX vertex-buffer and shader rendering (PSL1GHT `rsxtest` API audited; project integration not yet done).

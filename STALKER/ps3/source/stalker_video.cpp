@@ -91,22 +91,41 @@ s32 stalker_video_init(void)
 {
     s_host = memalign(1024 * 1024, STALKER_HOST_SIZE);
     if (!s_host) return -1;
-    if (rsxInit(&s_context, STALKER_CB_SIZE, STALKER_HOST_SIZE, s_host) != 0)
+    if (rsxInit(&s_context, STALKER_CB_SIZE, STALKER_HOST_SIZE, s_host) != 0) {
+        stalker_video_shutdown();
         return -2;
-    if (configure_video() != 0) return -3;
+    }
+    if (configure_video() != 0) {
+        stalker_video_shutdown();
+        return -3;
+    }
     wait_rsx_idle();
     gcmSetFlipMode(GCM_FLIP_VSYNC);
     for (u32 i = 0; i < STALKER_FB_COUNT; ++i) {
         s_color[i] = (u32 *)rsxMemalign(64, s_height * s_pitch);
-        if (!s_color[i]) return -4;
-        if (rsxAddressToOffset(s_color[i], &s_color_offset[i]) != 0) return -5;
-        if (gcmSetDisplayBuffer(i, s_color_offset[i], s_pitch, s_width, s_height) != 0)
+        if (!s_color[i]) {
+            stalker_video_shutdown();
+            return -4;
+        }
+        if (rsxAddressToOffset(s_color[i], &s_color_offset[i]) != 0) {
+            stalker_video_shutdown();
+            return -5;
+        }
+        if (gcmSetDisplayBuffer(i, s_color_offset[i], s_pitch, s_width, s_height) != 0) {
+            stalker_video_shutdown();
             return -6;
+        }
         memset(s_color[i], 0, s_height * s_pitch);
     }
     s_depth = (u32 *)rsxMemalign(64, s_height * s_pitch);
-    if (!s_depth) return -7;
-    if (rsxAddressToOffset(s_depth, &s_depth_offset) != 0) return -8;
+    if (!s_depth) {
+        stalker_video_shutdown();
+        return -7;
+    }
+    if (rsxAddressToOffset(s_depth, &s_depth_offset) != 0) {
+        stalker_video_shutdown();
+        return -8;
+    }
     gcmResetFlipStatus();
     s_current_fb = 0;
     s_first_flip = 1;
@@ -365,7 +384,25 @@ void stalker_video_shutdown(void)
         rsxFinish(s_context, 1);
         s_context = NULL;
     }
+
+    /* RSX allocations must be returned even when initialization failed midway. */
+    for (u32 i = 0; i < STALKER_FB_COUNT; ++i) {
+        if (s_color[i]) {
+            rsxFree(s_color[i]);
+            s_color[i] = NULL;
+        }
+        s_color_offset[i] = 0;
+    }
+    if (s_depth) {
+        rsxFree(s_depth);
+        s_depth = NULL;
+    }
+    s_depth_offset = 0;
+
     s_ready = 0;
     if (s_host) free(s_host);
     s_host = NULL;
+    s_width = s_height = s_pitch = 0;
+    s_current_fb = 0;
+    s_first_flip = 1;
 }

@@ -11,7 +11,7 @@
 
 This repository contains a native PS3 diagnostic prototype, not a playable S.T.A.L.K.E.R. port. CI now builds a prototype PKG. The application has a minimal video/controller menu, a CPU-rendered wireframe test scene, and an RSX shader path that submits three independently transformed indexed cubes (shared 8-vertex/36-index mesh) plus a separate indexed ground slab using RSX vertex buffers and vertex/fragment programs. The current vertex shader now applies uploaded projection and per-object model-view matrices directly on the RSX. An RSX Z-buffer clear and LESS depth test are enabled. Mesh vertices stay in local space in three immutable RSX buffer slices; the vertex shader applies the uploaded projection and per-object model-view matrices. Full triangle clipping is still future work. Visual correctness still needs a console test. The shader path has compiled and packaged in CI, but has not yet been visually validated on a real PS3. The PKG contains no S.T.A.L.K.E.R. engine or game data.
 
-The open-source engine code does not include the commercial game data. The user must supply legally obtained game assets; no proprietary assets are stored here.
+The open-source engine code does not include the commercial game data. The user must supply legally obtained game assets; no proprietary assets are stored here. A first PS3-side recursive importer now copies a complete source directory from mounted USB storage into `/dev_hdd0/game/STK000001/USRDIR/gamedata`, preserving subdirectories and copying `.db` archives unchanged. It reports copied file count, byte count, and skipped files. It is not yet wired into the menu, and archive extraction, resource decoding, and runtime loading are not implemented.
 
 ## Technical workstreams
 
@@ -26,13 +26,13 @@ The open-source engine code does not include the commercial game data. The user 
    - [x] Build the minimal PS3 ELF/SELF skeleton in CI.
    - [x] Build a prototype PKG in CI (installation and launch remain unverified on-console).
 
-3. **Platform layer**
+3. **Original game data import**\n   - [x] Add a recursive PS3 USB-to-HDD copy routine for the user's own game installation, preserving directory structure and original archive files.\n   - [ ] Add an import screen, source selection, free-space check, progress display, cancellation, and resumable copy.\n   - [ ] Inspect SoC database archives and implement or integrate a compatible `.db` reader.\n   - [ ] Convert/load original meshes, textures, levels, sounds, configs, and scripts through platform-specific resource backends.\n   - [ ] Validate imported data against a complete legally obtained Shadow of Chernobyl installation.\n\n4. **Platform layer**
    - Replace Windows-specific entry points, threading, timing, file access, and synchronization.
    - Implement PS3 filesystem paths and user-data/save locations.
    - [x] Add DualShock 3 input mapping and adjustable stick settings (CI compile passed; hardware testing pending).
    - [x] Add a DualShock 3 rumble API (implementation compiled in CI; physical motor response still needs console testing).
 
-4. **Rendering**
+5. **Rendering**
    - Audit renderer assumptions and unsupported graphics APIs.
    - [x] Build the upstream RSX graphics test in CI; the project's own renderer still needs real-console validation.
    - [x] Add a rotating wireframe cube and perspective ground grid as a CPU-rendered 3D diagnostic in the framebuffer.
@@ -42,11 +42,11 @@ The open-source engine code does not include the commercial game data. The user 
    - [x] Add the first separate indexed ground mesh to the RSX environment path.
    - [ ] Replace the diagnostic cubes with reusable indexed meshes, add lit scene geometry, and create a reduced renderer profile.
 
-5. **Audio and game systems**
+6. **Audio and game systems**
    - Adapt audio output and streaming.
    - Validate memory use, resource streaming, and save/load behavior on hardware.
 
-6. **Packaging and validation**
+7. **Packaging and validation**
    - [x] Produce a prototype PKG in CI and upload it as an Actions artifact.
    - [ ] Test installation, launch, controller input, logs, and stability on a real PS3.
    - Do not claim an FPS target until measured on hardware.
@@ -66,7 +66,7 @@ A minimal PS3 homebrew diagnostic ELF/SELF and PKG now build in CI. The applicat
 
 - [x] Confirm exact upstream engine revision for Shadow of Chernobyl.
 - [x] Record major platform blockers and license restrictions.
-- [ ] Complete detailed runtime dependency and third-party license audit.
+- [ ] Complete detailed runtime dependency and third-party license audit.\n- [x] Add the initial recursive USB game-data copy module (not yet connected to UI or runtime resource loading).
 - [x] Select and pin a PS3DEV/PSL1GHT toolchain release for CI.
 - [x] Install/verify the pinned toolchain in CI and compile the first ELF.
 - [x] Build a minimal PS3 video/input ELF in CI (hardware display test still pending).

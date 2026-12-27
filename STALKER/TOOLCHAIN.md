@@ -51,3 +51,12 @@ These are reference implementations only; they still need to be built and tested
 ## Current status
 
 Toolchain selection and release asset are identified. The toolchain has **not** yet been installed in a build runner for this project, and no PS3 test application has been compiled.
+
+
+## Repository workflow
+
+A GitHub Actions workflow is now present at `.github/workflows/ps3-smoke.yml`. It downloads the pinned toolchain, checks out the pinned PSL1GHT source, and attempts to build the upstream `padtest` and `rsxtest` examples. If the run succeeds, it uploads the resulting ELF/SELF files as the `stalker-ps3-smoke-tests` artifact.
+
+Workflow page: https://github.com/p79079380-cell/Repozotor/actions/workflows/ps3-smoke.yml
+
+The workflow file is installed and GitHub reports it as active. No run has appeared yet for the commit that added it, so compilation is **not yet verified**. Open the workflow page and select **Run workflow** to start the first test; after it runs, inspect the job result before treating either binary as usable.

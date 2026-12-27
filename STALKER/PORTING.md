@@ -67,5 +67,5 @@ A minimal PS3 homebrew ELF that starts and initializes video and controller inpu
 - [x] Build a minimal PS3 video/input ELF in CI (hardware display test still pending).\n- [x] Add DualShock 3 settings state: adjustable stick deadzone and look sensitivity.\n- [x] Add visible text/menu rendering and persist controller settings (CI build passes; PS3 hardware test pending).
 - [x] Add clean PS3 XMB exit callback and clear stale DualShock 3 state on disconnect (compiled in CI; hardware behavior pending).
 - [x] Add a controller-toggleable CPU 3D diagnostic scene.
-- [ ] Implement RSX vertex-buffer and shader rendering.
+- [ ] Implement RSX vertex-buffer and shader rendering (PSL1GHT `rsxtest` API audited; project integration not yet done).
 - [ ] Begin platform abstraction layer.

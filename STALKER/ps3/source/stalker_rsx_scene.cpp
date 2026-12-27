@@ -111,7 +111,7 @@ void stalker_rsx_scene_draw(f32 angle)
                    0.0f, 1.0f, scale, offset);
     rsxSetScissor(s_context, 0, 0, (u16)s_width, (u16)s_height);
     /* Depth buffer is attached to the active gcmSurface in stalker_video.cpp. */
-    rsxSetClearDepthValue(s_context, 0xffffff00);
+    rsxSetClearDepthStencil(s_context, 0xffffff00);
     rsxClearSurface(s_context, GCM_CLEAR_Z | GCM_CLEAR_S);
     rsxSetDepthFunc(s_context, GCM_LESS);
     rsxSetDepthWriteEnable(s_context, GCM_TRUE);

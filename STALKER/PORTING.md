@@ -37,8 +37,9 @@ The open-source engine code does not include the commercial game data. The user 
    - [x] Build the upstream RSX graphics test in CI; the project's own renderer still needs real-console validation.
    - [x] Add a rotating wireframe cube and perspective ground grid as a CPU-rendered 3D diagnostic in the framebuffer.
    - [x] Add RSX framebuffer/depth allocation cleanup on normal shutdown and partial initialization failure (CI compile passed; hardware validation pending).
-   - [x] Add an initial RSX shader path with a dynamic indexed mesh, vertex buffer, and vertex/fragment programs (CI compile/package passed; console visual test pending).
-   - [ ] Replace the diagnostic cubes with reusable indexed meshes, a proper camera/matrix path, lit scene geometry, and a reduced renderer profile.
+   - [x] Add an initial RSX shader path with indexed geometry, vertex/fragment programs, and per-object vertex-buffer slices (CI compile/package passed; console visual test pending).
+   - [x] Add explicit model/view/perspective matrix composition on the PPU and a 65-degree camera projection; the RSX currently receives clip-space vertices.
+   - [ ] Replace the diagnostic cubes with reusable indexed meshes, move matrix transforms into RSX vertex shaders, add lit scene geometry, and create a reduced renderer profile.
 
 5. **Audio and game systems**
    - Adapt audio output and streaming.
@@ -51,7 +52,7 @@ The open-source engine code does not include the commercial game data. The user 
 
 ## First milestone
 
-A minimal PS3 homebrew diagnostic ELF/SELF and PKG now build in CI. The application initializes video and controller input, displays a settings menu, and includes a CPU-rendered wireframe diagnostic. A separate initial RSX path now compiles vertex and fragment shaders, updates a shared eight-vertex buffer for three differently positioned/rotated cubes, clears the attached Z-buffer, enables LESS depth comparisons/writes, and submits the indexed mesh three times. This is the first GPU geometry step, not yet a complete game renderer. The next milestone is to validate the image on real hardware and expand the path to reusable meshes, transforms, depth testing, and scene rendering.
+A minimal PS3 homebrew diagnostic ELF/SELF and PKG now build in CI. The application initializes video and controller input, displays a settings menu, and includes a CPU-rendered wireframe diagnostic. A separate initial RSX path now compiles vertex and fragment shaders, updates three distinct eight-vertex RSX buffer slices for independently positioned/rotated cubes, composes model/view/perspective matrices on the PPU, clears the attached Z-buffer, enables LESS depth comparisons/writes, and submits the shared indexed mesh three times. The RSX still receives clip-space vertices; matrix uniforms and transforms in the vertex shader remain future work. This is the first GPU geometry step, not yet a complete game renderer. The next milestone is to validate the image on real hardware and expand the path to reusable meshes, transforms, depth testing, and scene rendering.
 
 ## References
 
@@ -72,7 +73,7 @@ A minimal PS3 homebrew diagnostic ELF/SELF and PKG now build in CI. The applicat
 - [x] Add visible text/menu rendering and persist controller settings (CI build passes; PS3 hardware test pending).
 - [x] Add clean PS3 XMB exit callback and clear stale DualShock 3 state on disconnect (compiled in CI; hardware behavior pending).
 - [x] Add a controller-toggleable CPU 3D diagnostic scene.
-- [x] Compile and package the RSX three-object indexed-mesh path with depth testing enabled in CI.
+- [x] Compile and package the RSX three-object indexed-mesh path with explicit PPU camera matrices and depth testing enabled in CI.
 - [ ] Validate RSX shader output and controller behavior on a real PS3.
 - [ ] Expand RSX rendering into a reusable scene renderer.
 - [ ] Begin platform abstraction layer.

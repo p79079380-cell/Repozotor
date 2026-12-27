@@ -27,12 +27,30 @@ s32 stalker_input_init(void)
 
 void stalker_input_poll(StalkerPadState *state)
 {
+    padInfo2 info;
     padData current;
-    if (!state || !pad_ready) return;
-    memset(&current, 0, sizeof(current));
-    if (ioPadGetData(0, &current) == 0 && current.len > 0) last_pad = current;
+    u32 connected = 0;
+
+    if (!state) return;
     memset(state, 0, sizeof(*state));
-    state->connected = last_pad.len > 0;
+    if (!pad_ready) return;
+
+    memset(&info, 0, sizeof(info));
+    if (ioPadGetInfo2(&info) == 0 && (info.port_status[0] & 1)) {
+        connected = 1;
+    }
+
+    if (!connected) {
+        memset(&last_pad, 0, sizeof(last_pad));
+        return;
+    }
+
+    memset(&current, 0, sizeof(current));
+    if (ioPadGetData(0, &current) == 0 && current.len > 0) {
+        last_pad = current;
+    }
+
+    state->connected = 1;
     state->move_x = normalize_axis(last_pad.ANA_L_H, stick_deadzone);
     state->move_y = -normalize_axis(last_pad.ANA_L_V, stick_deadzone);
     state->look_x = normalize_axis(last_pad.ANA_R_H, stick_deadzone) * look_sensitivity;

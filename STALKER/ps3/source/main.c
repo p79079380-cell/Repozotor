@@ -31,16 +31,16 @@ int main(void)
 
     stalker_menu_init(&menu);
     if (stalker_video_init() != 0) {
-        fprintf(stderr, "STALKER: RSX video initialization failed.\\n");
+        fprintf(stderr, "STALKER: RSX video initialization failed.\n");
         return 1;
     }
     if (stalker_input_init() != 0) {
-        fprintf(stderr, "STALKER: DualShock 3 initialization failed.\\n");
+        fprintf(stderr, "STALKER: DualShock 3 initialization failed.\n");
         stalker_video_shutdown();
         return 2;
     }
     if (sysUtilRegisterCallback(SYSUTIL_EVENT_SLOT0, stalker_sysutil_callback, NULL) != SYSUTIL_OK) {
-        fprintf(stderr, "STALKER: system callback registration failed.\\n");
+        fprintf(stderr, "STALKER: system callback registration failed.\n");
         stalker_input_shutdown();
         stalker_video_shutdown();
         return 3;

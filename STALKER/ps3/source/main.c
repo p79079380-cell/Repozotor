@@ -58,7 +58,7 @@ int main(void)
             snprintf(line2, sizeof(line2), "LOOK SENSITIVITY: %u%%", (unsigned)menu.sensitivity);
             stalker_video_draw_menu("STALKER", line1, line2, menu.selected);
         } else {
-            stalker_video_begin_frame(0x00101810);
+            stalker_video_draw_home();
         }
         stalker_video_present();
         usleep(1000);

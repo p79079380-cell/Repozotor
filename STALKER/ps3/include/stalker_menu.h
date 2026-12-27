@@ -15,6 +15,7 @@ typedef struct StalkerMenuState {
 void stalker_menu_init(StalkerMenuState *menu);
 void stalker_menu_update(StalkerMenuState *menu, const StalkerPadState *pad,
                          u32 *previous_buttons);
+void stalker_menu_save(StalkerMenuState *menu);
 const char *stalker_menu_item_name(u32 index);
 u32 stalker_menu_item_value(const StalkerMenuState *menu, u32 index);
 

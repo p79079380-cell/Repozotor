@@ -128,19 +128,26 @@ static void draw_cube_instance(unsigned object_index, float angle,
     mat4_multiply(model, translation, temp);
     mat4_multiply(model_view_projection, view_projection, model);
 
-    float *object_vertices = s_vertices + object_index * STALKER_VERTEX_STRIDE;
+    /* Build into temporary CPU memory first. If the object crosses behind
+       the camera plane, skip the whole draw rather than leaving stale vertices
+       in its RSX slice from the previous frame. Full triangle clipping is a
+       later renderer task; this conservative reject is safe for this test mesh. */
+    float transformed[STALKER_VERTEX_STRIDE];
     for (int i = 0; i < STALKER_MESH_VERTEX_COUNT; ++i) {
         float clip[4];
         mat4_transform(model_view_projection,
             s_cube_vertices[i][0] * size,
             s_cube_vertices[i][1] * size,
             s_cube_vertices[i][2] * size, clip);
-        if (clip[3] <= 0.001f) continue;
+        if (clip[3] <= 0.001f) return;
         const float inv_w = 1.0f / clip[3];
-        object_vertices[i * 3] = clip[0] * inv_w;
-        object_vertices[i * 3 + 1] = clip[1] * inv_w;
-        object_vertices[i * 3 + 2] = clip[2] * inv_w;
+        transformed[i * 3] = clip[0] * inv_w;
+        transformed[i * 3 + 1] = clip[1] * inv_w;
+        transformed[i * 3 + 2] = clip[2] * inv_w;
     }
+
+    float *object_vertices = s_vertices + object_index * STALKER_VERTEX_STRIDE;
+    memcpy(object_vertices, transformed, sizeof(transformed));
 
     /* Each object owns a distinct RSX vertex slice: no CPU overwrite race
        while earlier draw commands are still being consumed by the GPU. */

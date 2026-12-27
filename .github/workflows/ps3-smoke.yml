@@ -55,6 +55,10 @@ jobs:
         working-directory: PSL1GHT/samples/input/padtest
         run: make -j2
 
+      - name: Build STALKER PS3 platform skeleton
+        working-directory: STALKER/ps3
+        run: make -j1
+
       - name: Adapt pinned RSX sample to current PSL1GHT API
         shell: bash
         run: |

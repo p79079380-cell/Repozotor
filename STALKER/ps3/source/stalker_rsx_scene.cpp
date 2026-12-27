@@ -5,6 +5,8 @@
 #include "stalker_color_vpo.h"
 #include "stalker_color_fpo.h"
 
+static gcmContextData *s_context = NULL;
+static u32 s_width = 0, s_height = 0;
 static rsxVertexProgram *s_vp = (rsxVertexProgram *)stalker_color_vpo;
 static rsxFragmentProgram *s_fp = (rsxFragmentProgram *)stalker_color_fpo;
 static void *s_vp_code = NULL;
@@ -18,12 +20,15 @@ static u32 s_index_offset = 0;
 static rsxProgramConst *s_tint = NULL;
 static int s_ready = 0;
 
-s32 stalker_rsx_scene_init(void)
+s32 stalker_rsx_scene_init(gcmContextData *context, u32 width, u32 height)
 {
     u32 vp_size = 0, fp_size = 0;
+    s_context = context;
+    s_width = width;
+    s_height = height;
     rsxVertexProgramGetUCode(s_vp, &s_vp_code, &vp_size);
     rsxFragmentProgramGetUCode(s_fp, &s_fp_code, &fp_size);
-    if (!s_vp_code || !s_fp_code || !vp_size || !fp_size) return -1;
+    if (!s_context || !s_vp_code || !s_fp_code || !vp_size || !fp_size) return -1;
 
     s_fp_buffer = (u32 *)rsxMemalign(64, fp_size);
     s_vertices = (float *)rsxMemalign(128, sizeof(float) * 9);
@@ -69,10 +74,15 @@ void stalker_rsx_scene_draw(f32 angle)
         s_vertices[i * 3 + 2] = 0.0f;
     }
 
-    rsxSetViewport(s_context, 0, 0, s_width, s_height, 0.0f, 1.0f,
-                   (float[4]){s_width * 0.5f, s_height * -0.5f, 0.5f, 0.0f},
-                   (float[4]){s_width * 0.5f, s_height * 0.5f, 0.5f, 0.0f});
-    rsxSetScissor(s_context, 0, 0, s_width, s_height);
+    const float scale[4] = {
+        (float)s_width * 0.5f, (float)s_height * -0.5f, 0.5f, 0.0f
+    };
+    const float offset[4] = {
+        (float)s_width * 0.5f, (float)s_height * 0.5f, 0.5f, 0.0f
+    };
+    rsxSetViewport(s_context, 0, 0, (u16)s_width, (u16)s_height,
+                   0.0f, 1.0f, scale, offset);
+    rsxSetScissor(s_context, 0, 0, (u16)s_width, (u16)s_height);
     rsxSetDepthTestEnable(s_context, GCM_FALSE);
     rsxSetDepthWriteEnable(s_context, 0);
     rsxSetShadeModel(s_context, GCM_SHADE_MODEL_SMOOTH);
@@ -81,8 +91,8 @@ void stalker_rsx_scene_draw(f32 angle)
         s_vertex_offset, sizeof(float) * 3, 3,
         GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_RSX);
     rsxLoadVertexProgram(s_context, s_vp, s_vp_code);
-    rsxSetFragmentProgramParameter(s_context, s_fp, s_tint,
-        (float[4]){0.20f, 0.82f, 0.48f, 1.0f},
+    const float tint[4] = {0.20f, 0.82f, 0.48f, 1.0f};
+    rsxSetFragmentProgramParameter(s_context, s_fp, s_tint, tint,
         s_fp_offset, GCM_LOCATION_RSX);
     rsxLoadFragmentProgramLocation(s_context, s_fp, s_fp_offset, GCM_LOCATION_RSX);
     rsxDrawIndexArray(s_context, GCM_TYPE_TRIANGLES, s_index_offset,
@@ -99,5 +109,7 @@ void stalker_rsx_scene_shutdown(void)
     s_fp_buffer = NULL;
     s_fp_offset = s_vertex_offset = s_index_offset = 0;
     s_tint = NULL;
+    s_context = NULL;
+    s_width = s_height = 0;
     s_ready = 0;
 }

@@ -246,33 +246,61 @@ void stalker_video_draw_menu(const char *title, const char *line1,
 }
 
 
-void stalker_video_draw_home(void)
+void stalker_video_draw_home(u32 selected)
 {
     if (!s_ready) return;
     wait_rsx_idle();
     u32 *fb = s_color[s_current_fb];
-    const u32 bg = 0x00101713, panel = 0x00202B24;
+    const u32 bg = 0x000B0D0D, card = 0x00202A27;
     const u32 white = 0x00E7EEE9, muted = 0x0096A69B;
-    const u32 green = 0x004BC477;
+    const u32 cyan = 0x0048B8D0, dark = 0x00101713;
+    const u32 art[3] = { 0x00504432, 0x003A4650, 0x00434A3D };
+    const char *names[3] = { "SHADOW OF", "CLEAR SKY", "CALL OF" };
+    const char *subs[3] = { "CHERNOBYL", "", "PRIPYAT" };
     for (u32 y = 0; y < s_height; ++y)
         for (u32 x = 0; x < s_width; ++x)
             fb[y * (s_pitch / 4) + x] = bg;
     int scale = s_width >= 1280 ? 3 : 2;
-    int panel_w = s_width * 3 / 4, panel_h = s_height * 2 / 3;
-    int px = (s_width - panel_w) / 2, py = (s_height - panel_h) / 2;
-    rect(fb, px, py, panel_w, panel_h, panel);
-    rect(fb, px, py, panel_w, 7 * scale, green);
-    draw_text(fb, px + 28, py + 28, "S T A L K E R", scale * 2, white);
-    draw_text(fb, px + 28, py + 72 * scale,
-              "SHADOW OF CHERNOBYL", scale, green);
-    draw_text(fb, px + 28, py + 104 * scale,
-              "PS3 NATIVE PORT - DEVELOPMENT BUILD", scale, white);
-    draw_text(fb, px + 28, py + 140 * scale,
-              "ENGINE AND GAME DATA NOT CONNECTED", scale, muted);
-    draw_text(fb, px + 28, py + panel_h - 48 * scale,
-              "CROSS - 3D TEST SCENE", scale, green);
-    draw_text(fb, px + 28, py + panel_h - 34 * scale,
-              "START - CONTROLLER SETTINGS", scale, white);
+    int gap = 24 * scale;
+    int card_w = (int)s_width / 4;
+    int card_h = (int)s_height * 3 / 4;
+    int total = card_w * 3 + gap * 2;
+    int start_x = ((int)s_width - total) / 2;
+    int top = ((int)s_height - card_h) / 2;
+    for (u32 i = 0; i < 3; ++i) {
+        int x = start_x + (int)i * (card_w + gap);
+        rect(fb, x, top, card_w, card_h, card);
+        rect(fb, x + 5, top + 5, card_w - 10, card_h - 10, art[i]);
+        /* Abstract cover silhouettes until legally supplied cover art is installed. */
+        rect(fb, x + card_w / 4, top + card_h / 7,
+             card_w / 2, card_h / 3, 0x002A302B);
+        rect(fb, x + card_w / 3, top + card_h / 6,
+             card_w / 3, card_h / 4, 0x00545B50);
+        rect(fb, x + 5, top + card_h - 54 * scale,
+             card_w - 10, 49 * scale, dark);
+        draw_text(fb, x + 16, top + card_h - 43 * scale,
+                  names[i], scale, white);
+        if (subs[i][0])
+            draw_text(fb, x + 16, top + card_h - 31 * scale,
+                      subs[i], scale, white);
+        if (i == 1)
+            draw_text(fb, x + 16, top + card_h - 31 * scale,
+                      "GAME", scale, white);
+        if (i == selected) {
+            rect(fb, x - 5, top - 5, card_w + 10, 5, cyan);
+            rect(fb, x - 5, top + card_h, card_w + 10, 5, cyan);
+            rect(fb, x - 5, top, 5, card_h, cyan);
+            rect(fb, x + card_w, top, 5, card_h, cyan);
+            rect(fb, x + 5, top + card_h - 54 * scale,
+                 card_w - 10, 5 * scale, cyan);
+            draw_text(fb, x + 16, top + card_h - 16 * scale,
+                      "MANAGE FILES", scale, white);
+        }
+    }
+    draw_text(fb, 28, 22, "S T A L K E R", scale * 2, white);
+    draw_text(fb, 28, (int)s_height - 28 * scale,
+              "LEFT RIGHT SELECT  CROSS OPEN  START SETTINGS",
+              scale, muted);
     __sync_synchronize();
 }
 

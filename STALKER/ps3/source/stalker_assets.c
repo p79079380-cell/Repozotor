@@ -3,8 +3,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <dirent.h>
-#include <sys/stat.h>
-#include <errno.h>
 
 #define STALKER_ASSET_DEST "/dev_hdd0/game/STK000001/USRDIR/gamedata"
 #define STALKER_PATH_CAP 1024
@@ -20,12 +18,12 @@ static int make_directories(const char *path)
     memcpy(buffer, path, length + 1);
     for (size_t i = 1; i < length; ++i) {
         if (buffer[i] == '/') {
-            buffer[i] = '\\0';
-            if (mkdir(buffer, 0777) != 0 && errno != EEXIST) return -1;
+            buffer[i] = '\0';
+            if (stalker_platform_directory_create(buffer) != 0) return -1;
             buffer[i] = '/';
         }
     }
-    if (mkdir(buffer, 0777) != 0 && errno != EEXIST) return -1;
+    if (stalker_platform_directory_create(buffer) != 0) return -1;
     return 0;
 }
 
@@ -69,7 +67,7 @@ static int import_directory(const char *source, const char *destination,
     if (make_directories(destination) != 0) { closedir(dir); return -2; }
     while ((entry = readdir(dir)) != NULL) {
         char src[STALKER_PATH_CAP], dst[STALKER_PATH_CAP];
-        struct stat info;
+        u64 file_size;
         size_t sl, dl, nl;
         if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, ".."))
             continue;
@@ -79,10 +77,9 @@ static int import_directory(const char *source, const char *destination,
         }
         snprintf(src, sizeof(src), "%s/%s", source, entry->d_name);
         snprintf(dst, sizeof(dst), "%s/%s", destination, entry->d_name);
-        if (stat(src, &info) != 0) { result->files_skipped++; continue; }
-        if (S_ISDIR(info.st_mode)) {
+        if (stalker_platform_directory_exists(src)) {
             if (import_directory(src, dst, result) != 0) result->files_skipped++;
-        } else if (S_ISREG(info.st_mode)) {
+        } else if (stalker_platform_file_size(src, &file_size) == 0) {
             if (copy_file(src, dst, result) != 0) result->files_skipped++;
         } else result->files_skipped++;
     }

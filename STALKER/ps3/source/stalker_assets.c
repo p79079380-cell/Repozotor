@@ -1,4 +1,5 @@
 #include "stalker_assets.h"
+#include "stalker_platform.h"
 #include <stdio.h>
 #include <string.h>
 #include <dirent.h>
@@ -19,7 +20,7 @@ static int make_directories(const char *path)
     memcpy(buffer, path, length + 1);
     for (size_t i = 1; i < length; ++i) {
         if (buffer[i] == '/') {
-            buffer[i] = '\0';
+            buffer[i] = '\\0';
             if (mkdir(buffer, 0777) != 0 && errno != EEXIST) return -1;
             buffer[i] = '/';
         }
@@ -31,22 +32,30 @@ static int make_directories(const char *path)
 static int copy_file(const char *source, const char *destination,
                      StalkerAssetImportResult *result)
 {
-    FILE *in = fopen(source, "rb");
-    FILE *out;
+    StalkerPlatformFile in = { 0 }, out = { 0 };
     unsigned char buffer[STALKER_COPY_CHUNK];
-    size_t count;
-    if (!in) return -1;
-    out = fopen(destination, "wb");
-    if (!out) { fclose(in); return -2; }
-    while ((count = fread(buffer, 1, sizeof(buffer), in)) > 0) {
-        if (fwrite(buffer, 1, count, out) != count) {
-            fclose(in); fclose(out); return -3;
+    u32 count;
+    int status = 0;
+    if (stalker_platform_file_open(&in, source, "rb") != 0) return -1;
+    if (stalker_platform_file_open(&out, destination, "wb") != 0) {
+        stalker_platform_file_close(&in);
+        return -2;
+    }
+    for (;;) {
+        if (stalker_platform_file_read(&in, buffer, sizeof(buffer), &count) != 0) {
+            status = -3;
+            break;
+        }
+        if (count == 0) break;
+        if (stalker_platform_file_write(&out, buffer, count) != 0) {
+            status = -4;
+            break;
         }
         result->bytes_copied += (u64)count;
     }
-    if (ferror(in)) { fclose(in); fclose(out); return -4; }
-    fclose(in);
-    if (fclose(out) != 0) return -5;
+    if (stalker_platform_file_close(&in) != 0 && status == 0) status = -5;
+    if (stalker_platform_file_close(&out) != 0 && status == 0) status = -6;
+    if (status != 0) return status;
     result->files_copied++;
     return 0;
 }

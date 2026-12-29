@@ -1,6 +1,10 @@
 #include <sys/time.h>
 #include <unistd.h>
 #include <dirent.h>
+#include <stdio.h>
+#include <string.h>
+#include <errno.h>
+#include <sys/stat.h>
 #include "stalker_platform.h"
 
 u64 stalker_platform_time_us(void)
@@ -23,4 +27,35 @@ int stalker_platform_directory_exists(const char *path)
     if (!dir) return 0;
     closedir(dir);
     return 1;
+}
+
+s32 stalker_platform_read_file(const char *path, void *buffer,
+                               u32 capacity, u32 *bytes_read)
+{
+    FILE *file;
+    size_t count;
+    if (bytes_read) *bytes_read = 0;
+    if (!path || !buffer || !capacity) return -1;
+    file = fopen(path, "rb");
+    if (!file) return -2;
+    count = fread(buffer, 1, capacity, file);
+    if (ferror(file)) { fclose(file); return -3; }
+    if (fclose(file) != 0) return -4;
+    if (bytes_read) *bytes_read = (u32)count;
+    return 0;
+}
+
+s32 stalker_platform_write_file(const char *path, const void *buffer,
+                                u32 bytes_to_write)
+{
+    FILE *file;
+    if (!path || (!buffer && bytes_to_write)) return -1;
+    file = fopen(path, "wb");
+    if (!file) return -2;
+    if (bytes_to_write &&
+        fwrite(buffer, 1, bytes_to_write, file) != bytes_to_write) {
+        fclose(file);
+        return -3;
+    }
+    return fclose(file) == 0 ? 0 : -4;
 }

@@ -35,6 +35,7 @@ int main(void)
     StalkerAssetImportResult import_result;
     u32 previous_buttons = 0, scene_open = 0, scene_previous_cross = 0;
     u32 previous_triangle = 0, import_message_frames = 0;
+    u32 previous_left = 0, previous_right = 0, launcher_selected = 0;
     int import_status = 0;
     char line1[64], line2[64];
     f32 scene_angle = 0.0f;
@@ -66,7 +67,17 @@ int main(void)
         stalker_menu_update(&menu, &pad, &previous_buttons);
 
         if (!menu.opened && !scene_open) {
-            if (pad.cross && !scene_previous_cross) scene_open = 1;
+            if (pad.dpad_left && !previous_left && launcher_selected > 0)
+                --launcher_selected;
+            if (pad.dpad_right && !previous_right && launcher_selected < 2)
+                ++launcher_selected;
+            if (pad.cross && !scene_previous_cross) {
+                if (launcher_selected == 0) scene_open = 1;
+                else {
+                    import_message_frames = 180;
+                    import_status = -2;
+                }
+            }
             if (pad.triangle && !previous_triangle) {
                 import_message_frames = 300;
                 import_status = -1;
@@ -81,6 +92,8 @@ int main(void)
         if (!menu_was_open && menu.opened) import_message_frames = 0;
         scene_previous_cross = pad.cross;
         previous_triangle = pad.triangle;
+        previous_left = pad.dpad_left;
+        previous_right = pad.dpad_right;
         stalker_menu_save(&menu);
         stalker_input_set_deadzone(menu.deadzone);
         stalker_input_set_sensitivity(menu.sensitivity);
@@ -94,6 +107,10 @@ int main(void)
                 snprintf(line1, sizeof(line1), "FILES COPIED: %u", (unsigned)import_result.files_copied);
                 snprintf(line2, sizeof(line2), "SKIPPED: %u", (unsigned)import_result.files_skipped);
                 stalker_video_draw_menu("IMPORT FINISHED", line1, line2, 0);
+            } else if (import_status == -2) {
+                stalker_video_draw_menu("GAME MODULE PENDING",
+                    "THIS TITLE IS NOT PORTED YET",
+                    "SELECT SHADOW OF CHERNOBYL", 0);
             } else {
                 stalker_video_draw_menu("USB NOT FOUND", "COPY GAME TO USB", "FOLDER: STALKER", 0);
             }
@@ -103,7 +120,7 @@ int main(void)
             stalker_video_draw_scene(scene_angle);
             if (pad.circle) scene_open = 0;
         } else {
-            stalker_video_draw_home();
+            stalker_video_draw_home(launcher_selected);
         }
         stalker_video_present();
         usleep(1000);

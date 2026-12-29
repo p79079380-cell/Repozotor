@@ -234,13 +234,18 @@ void stalker_rsx_scene_draw(f32 player_x, f32 player_z, f32 yaw)
                        1.9f, 1.5f, 2.6f, view, building_b);
 
     /* Ground plane for first-person exploration. */
-    float identity[16], gpu_identity[16];
-    mat4_identity(identity);
-    mat4_transpose(gpu_identity, identity);
+    float ground_model_view[16], gpu_ground_model_view[16];
+    mat4_multiply(ground_model_view, view, (const float[16]){
+        1.0f, 0.0f, 0.0f, 0.0f,
+        0.0f, 1.0f, 0.0f, 0.0f,
+        0.0f, 0.0f, 1.0f, 0.0f,
+        0.0f, 0.0f, 0.0f, 1.0f
+    });
+    mat4_transpose(gpu_ground_model_view, ground_model_view);
     rsxBindVertexArrayAttrib(s_context, GCM_VERTEX_ATTRIB_POS, 0,
         s_ground_vertex_offset, sizeof(float) * 3, 3,
         GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_RSX);
-    rsxSetVertexProgramParameter(s_context, s_vp, s_model_view, gpu_identity);
+    rsxSetVertexProgramParameter(s_context, s_vp, s_model_view, gpu_ground_model_view);
     const float ground_tint[4] = {0.12f, 0.19f, 0.14f, 1.0f};
     rsxSetFragmentProgramParameter(s_context, s_fp, s_tint, ground_tint,
         s_fp_offset, GCM_LOCATION_RSX);

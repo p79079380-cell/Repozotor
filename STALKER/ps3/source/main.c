@@ -38,7 +38,7 @@ int main(void)
     u32 previous_left = 0, previous_right = 0, launcher_selected = 0;
     int import_status = 0;
     char line1[64], line2[64];
-    f32 scene_angle = 0.0f;
+    f32 player_x = 0.0f, player_z = 0.0f, player_yaw = 0.0f;
     const char *usb_roots[] = { "/dev_usb000/STALKER", "/dev_usb001/STALKER" };
 
     stalker_menu_init(&menu);
@@ -120,9 +120,30 @@ int main(void)
             }
             --import_message_frames;
         } else if (scene_open) {
-            scene_angle += 0.012f;
-            stalker_video_draw_scene(scene_angle);
-            if (pad.circle) scene_open = 0;
+            /* 60 Hz first-person movement: left stick walks, right stick turns. */
+            const f32 dt = 1.0f / 60.0f;
+            const f32 turn_speed = 2.25f;
+            const f32 walk_speed = pad.l1 ? 4.2f : 2.7f;
+            player_yaw += pad.look_x * turn_speed * dt;
+            f32 forward = pad.move_y * walk_speed * dt;
+            f32 strafe = pad.move_x * walk_speed * dt;
+            f32 next_x = player_x + sinf(player_yaw) * forward +
+                         cosf(player_yaw) * strafe;
+            f32 next_z = player_z + cosf(player_yaw) * forward -
+                         sinf(player_yaw) * strafe;
+            int blocked_a = next_x > -6.45f && next_x < -2.75f &&
+                            next_z > 9.0f && next_z < 14.0f;
+            int blocked_b = next_x > 2.25f && next_x < 6.55f &&
+                            next_z > 10.0f && next_z < 16.0f;
+            if (!blocked_a && !blocked_b) {
+                player_x = next_x;
+                player_z = next_z;
+            }
+            stalker_video_draw_scene(player_x, player_z, player_yaw);
+            if (pad.circle) {
+                scene_open = 0;
+                player_x = player_z = player_yaw = 0.0f;
+            }
         } else {
             stalker_video_draw_home(launcher_selected);
         }

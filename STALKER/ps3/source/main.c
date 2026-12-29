@@ -1,10 +1,13 @@
 #include <stdio.h>
 #include <unistd.h>
+#include <string.h>
+#include <dirent.h>
 #include <sys/process.h>
 #include <sysutil/sysutil.h>
 #include "stalker_input.h"
 #include "stalker_video.h"
 #include "stalker_menu.h"
+#include "stalker_assets.h"
 
 SYS_PROCESS_PARAM(1001, 0x100000);
 
@@ -14,22 +17,31 @@ static void stalker_sysutil_callback(u64 status, u64 param, void *userdata)
 {
     (void)param;
     (void)userdata;
-    if (status == SYSUTIL_EXIT_GAME) {
-        s_exit_requested = 1;
-    }
+    if (status == SYSUTIL_EXIT_GAME) s_exit_requested = 1;
+}
+
+static int directory_exists(const char *path)
+{
+    DIR *dir = opendir(path);
+    if (!dir) return 0;
+    closedir(dir);
+    return 1;
 }
 
 int main(void)
 {
     StalkerPadState pad;
     StalkerMenuState menu;
-    u32 previous_buttons = 0;
+    StalkerAssetImportResult import_result;
+    u32 previous_buttons = 0, scene_open = 0, scene_previous_cross = 0;
+    u32 previous_triangle = 0, import_message_frames = 0;
+    int import_status = 0;
     char line1[64], line2[64];
-    u32 scene_open = 0;
-    u32 scene_previous_cross = 0;
     f32 scene_angle = 0.0f;
+    const char *usb_roots[] = { "/dev_usb000/STALKER", "/dev_usb001/STALKER" };
 
     stalker_menu_init(&menu);
+    memset(&import_result, 0, sizeof(import_result));
     if (stalker_video_init() != 0) {
         fprintf(stderr, "STALKER: RSX video initialization failed.\n");
         return 1;
@@ -49,15 +61,26 @@ int main(void)
     while (!s_exit_requested) {
         sysUtilCheckCallback();
         if (s_exit_requested) break;
-
         stalker_input_poll(&pad);
         u32 menu_was_open = menu.opened;
         stalker_menu_update(&menu, &pad, &previous_buttons);
-        if (!menu_was_open && !menu.opened) {
-            if (pad.cross && !scene_previous_cross) scene_open = !scene_open;
-            if (pad.circle) scene_open = 0;
+
+        if (!menu.opened && !scene_open) {
+            if (pad.cross && !scene_previous_cross) scene_open = 1;
+            if (pad.triangle && !previous_triangle) {
+                import_message_frames = 300;
+                import_status = -1;
+                for (u32 i = 0; i < 2; ++i) {
+                    if (directory_exists(usb_roots[i])) {
+                        import_status = stalker_assets_import(usb_roots[i], &import_result);
+                        break;
+                    }
+                }
+            }
         }
+        if (!menu_was_open && menu.opened) import_message_frames = 0;
         scene_previous_cross = pad.cross;
+        previous_triangle = pad.triangle;
         stalker_menu_save(&menu);
         stalker_input_set_deadzone(menu.deadzone);
         stalker_input_set_sensitivity(menu.sensitivity);
@@ -66,9 +89,19 @@ int main(void)
             snprintf(line1, sizeof(line1), "STICK DEADZONE: %u", (unsigned)menu.deadzone);
             snprintf(line2, sizeof(line2), "LOOK SENSITIVITY: %u%%", (unsigned)menu.sensitivity);
             stalker_video_draw_menu("STALKER", line1, line2, menu.selected);
+        } else if (import_message_frames) {
+            if (import_status == 0) {
+                snprintf(line1, sizeof(line1), "FILES COPIED: %u", (unsigned)import_result.files_copied);
+                snprintf(line2, sizeof(line2), "SKIPPED: %u", (unsigned)import_result.files_skipped);
+                stalker_video_draw_menu("IMPORT FINISHED", line1, line2, 0);
+            } else {
+                stalker_video_draw_menu("USB NOT FOUND", "COPY GAME TO USB", "FOLDER: STALKER", 0);
+            }
+            --import_message_frames;
         } else if (scene_open) {
             scene_angle += 0.012f;
             stalker_video_draw_scene(scene_angle);
+            if (pad.circle) scene_open = 0;
         } else {
             stalker_video_draw_home();
         }

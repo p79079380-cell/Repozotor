@@ -9,6 +9,7 @@
 #include "stalker_video.h"
 #include "stalker_menu.h"
 #include "stalker_assets.h"
+#include "stalker_platform.h"
 
 SYS_PROCESS_PARAM(1001, 0x100000);
 
@@ -21,14 +22,6 @@ static void stalker_sysutil_callback(u64 status, u64 param, void *userdata)
     if (status == SYSUTIL_EXIT_GAME) s_exit_requested = 1;
 }
 
-static int directory_exists(const char *path)
-{
-    DIR *dir = opendir(path);
-    if (!dir) return 0;
-    closedir(dir);
-    return 1;
-}
-
 int main(void)
 {
     StalkerPadState pad;
@@ -37,6 +30,7 @@ int main(void)
     u32 previous_buttons = 0, scene_open = 0, scene_previous_cross = 0;
     u32 previous_triangle = 0, import_message_frames = 0;
     u32 previous_left = 0, previous_right = 0, launcher_selected = 0;
+    u64 previous_frame_us = 0;
     int import_status = 0;
     char line1[64], line2[64];
     f32 player_x = 0.0f, player_z = 0.0f, player_yaw = 0.0f, player_pitch = 0.0f;
@@ -61,6 +55,12 @@ int main(void)
     }
 
     while (!s_exit_requested) {
+        u64 frame_now_us = stalker_platform_time_us();
+        f32 frame_dt = previous_frame_us && frame_now_us > previous_frame_us
+            ? (f32)(frame_now_us - previous_frame_us) / 1000000.0f
+            : (1.0f / 60.0f);
+        previous_frame_us = frame_now_us;
+        if (frame_dt > 0.05f) frame_dt = 0.05f;
         sysUtilCheckCallback();
         if (s_exit_requested) break;
         stalker_input_poll(&pad);
@@ -83,7 +83,7 @@ int main(void)
                 import_message_frames = 300;
                 import_status = -100;
                 for (u32 i = 0; i < 2; ++i) {
-                    if (directory_exists(usb_roots[i])) {
+                    if (stalker_platform_directory_exists(usb_roots[i])) {
                         import_status = stalker_assets_import(usb_roots[i], &import_result);
                         break;
                     }
@@ -122,7 +122,7 @@ int main(void)
             --import_message_frames;
         } else if (scene_open) {
             /* 60 Hz first-person movement: left stick walks, right stick turns. */
-            const f32 dt = 1.0f / 60.0f;
+            const f32 dt = frame_dt;
             const f32 turn_speed = 2.25f;
             const f32 walk_speed = pad.l1 ? 4.2f : 2.7f;
             player_yaw += pad.look_x * turn_speed * dt;
@@ -152,7 +152,7 @@ int main(void)
             stalker_video_draw_home(launcher_selected);
         }
         stalker_video_present();
-        usleep(1000);
+        stalker_platform_sleep_us(1000);
     }
 
     sysUtilUnregisterCallback(SYSUTIL_EVENT_SLOT0);

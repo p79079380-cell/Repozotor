@@ -338,7 +338,7 @@ static int project_point(float x, float y, float z, float angle,
     return 1;
 }
 
-void stalker_video_draw_scene(f32 player_x, f32 player_z, f32 yaw)
+void stalker_video_draw_scene(f32 player_x, f32 player_z, f32 yaw, f32 pitch)
 {
     if (!s_ready) return;
     wait_rsx_idle();
@@ -354,8 +354,8 @@ void stalker_video_draw_scene(f32 player_x, f32 player_z, f32 yaw)
     scene_line(fb, cx, cy - 7, cx, cy - 3, white);
     scene_line(fb, cx, cy + 3, cx, cy + 7, white);
     int scale = s_width >= 1280 ? 2 : 1;
-    draw_text(fb, 20, 18, "L MOVE  R LOOK  CIRCLE EXIT", scale, 0x0096A69B);
-    stalker_rsx_scene_draw(player_x, player_z, yaw);
+    draw_text(fb, 20, 18, "L MOVE  R LOOK+PITCH  CIRCLE EXIT", scale, 0x0096A69B);
+    stalker_rsx_scene_draw(player_x, player_z, yaw, pitch);
     __sync_synchronize();
 }
 

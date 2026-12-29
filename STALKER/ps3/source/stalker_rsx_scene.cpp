@@ -175,7 +175,7 @@ static void draw_cube_instance(unsigned object_index, float angle,
         STALKER_MESH_INDEX_COUNT, GCM_INDEX_TYPE_16B, GCM_LOCATION_RSX);
 }
 
-void stalker_rsx_scene_draw(f32 angle)
+void stalker_rsx_scene_draw(f32 player_x, f32 player_z, f32 yaw)
 {
     if (!s_ready) return;
 
@@ -205,6 +205,13 @@ void stalker_rsx_scene_draw(f32 angle)
      */
     float view[16], projection[16];
     mat4_identity(view);
+    /* First-person camera: inverse yaw rotation followed by inverse position. */
+    const float cy = cosf(yaw), sy = sinf(yaw);
+    view[0] = cy;  view[2] = -sy;
+    view[8] = sy;  view[10] = cy;
+    view[12] = -(cy * player_x - sy * player_z);
+    view[14] = -(sy * player_x + cy * player_z);
+    view[13] = -0.40f;
     const float f = 1.0f / tanf(65.0f * 0.00872664626f);
     const float aspect = (float)s_width / (float)s_height;
     const float near_plane = 0.10f, far_plane = 40.0f;
@@ -218,17 +225,7 @@ void stalker_rsx_scene_draw(f32 angle)
     mat4_transpose(gpu_projection, projection);
     rsxSetVertexProgramParameter(s_context, s_vp, s_projection, gpu_projection);
 
-    const float tint_near[4] = {0.20f, 0.82f, 0.48f, 1.0f};
-    const float tint_mid[4] = {0.22f, 0.62f, 0.92f, 1.0f};
-    const float tint_far[4] = {0.88f, 0.68f, 0.24f, 1.0f};
-    draw_cube_instance(0, angle * 0.72f, -1.55f, 0.0f, 5.0f,
-                       0.82f, 0.82f, 0.82f, view, tint_near);
-    draw_cube_instance(1, -angle * 0.48f, 0.0f, 0.15f, 6.4f,
-                       0.72f, 0.72f, 0.72f, view, tint_mid);
-    draw_cube_instance(2, angle * 0.36f, 1.65f, -0.12f, 7.8f,
-                       0.64f, 0.64f, 0.64f, view, tint_far);
-
-    /* Static low-poly building blockouts reuse the cube mesh and RSX buffers. */
+    /* First walkable Zone blockout: low-poly buildings reuse RSX cube mesh. */
     const float building_a[4] = {0.34f, 0.39f, 0.31f, 1.0f};
     const float building_b[4] = {0.29f, 0.33f, 0.28f, 1.0f};
     draw_cube_instance(0, 0.0f, -4.6f, 0.55f, 11.5f,
@@ -236,7 +233,7 @@ void stalker_rsx_scene_draw(f32 angle)
     draw_cube_instance(0, 0.0f, 4.4f, 0.35f, 13.0f,
                        1.9f, 1.5f, 2.6f, view, building_b);
 
-    /* A low-detail ground plane begins the reusable environment geometry. */
+    /* Ground plane for first-person exploration. */
     float identity[16], gpu_identity[16];
     mat4_identity(identity);
     mat4_transpose(gpu_identity, identity);

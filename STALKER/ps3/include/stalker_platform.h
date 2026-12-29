@@ -12,4 +12,17 @@ s32 stalker_platform_read_file(const char *path, void *buffer,
 s32 stalker_platform_write_file(const char *path, const void *buffer,
                                 u32 bytes_to_write);
 
+/* Streaming file API used for large game archives and resource files. */
+typedef struct { void *handle; } StalkerPlatformFile;
+s32 stalker_platform_file_open(StalkerPlatformFile *file, const char *path,
+                               const char *mode);
+s32 stalker_platform_file_read(StalkerPlatformFile *file, void *buffer,
+                               u32 capacity, u32 *bytes_read);
+s32 stalker_platform_file_write(StalkerPlatformFile *file, const void *buffer,
+                                u32 bytes_to_write);
+s32 stalker_platform_file_seek(StalkerPlatformFile *file, s32 offset,
+                               s32 origin);
+s32 stalker_platform_file_tell(StalkerPlatformFile *file, u64 *position);
+s32 stalker_platform_file_close(StalkerPlatformFile *file);
+
 #endif

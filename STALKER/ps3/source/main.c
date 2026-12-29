@@ -125,7 +125,10 @@ int main(void)
             const f32 dt = 1.0f / 60.0f;
             const f32 turn_speed = 2.25f;
             const f32 walk_speed = pad.l1 ? 4.2f : 2.7f;
-            player_yaw += pad.look_x * turn_speed * dt;\n            player_pitch += pad.look_y * turn_speed * dt;\n            if (player_pitch > 1.05f) player_pitch = 1.05f;\n            if (player_pitch < -1.05f) player_pitch = -1.05f;
+            player_yaw += pad.look_x * turn_speed * dt;
+            player_pitch += pad.look_y * turn_speed * dt;
+            if (player_pitch > 1.05f) player_pitch = 1.05f;
+            if (player_pitch < -1.05f) player_pitch = -1.05f;
             f32 forward = pad.move_y * walk_speed * dt;
             f32 strafe = pad.move_x * walk_speed * dt;
             f32 next_x = player_x + sinf(player_yaw) * forward +

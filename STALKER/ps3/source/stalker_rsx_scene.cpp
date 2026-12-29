@@ -175,7 +175,7 @@ static void draw_cube_instance(unsigned object_index, float angle,
         STALKER_MESH_INDEX_COUNT, GCM_INDEX_TYPE_16B, GCM_LOCATION_RSX);
 }
 
-void stalker_rsx_scene_draw(f32 player_x, f32 player_z, f32 yaw)
+void stalker_rsx_scene_draw(f32 player_x, f32 player_z, f32 yaw, f32 pitch)
 {
     if (!s_ready) return;
 
@@ -207,11 +207,21 @@ void stalker_rsx_scene_draw(f32 player_x, f32 player_z, f32 yaw)
     mat4_identity(view);
     /* First-person camera: inverse yaw rotation followed by inverse position. */
     const float cy = cosf(yaw), sy = sinf(yaw);
-    view[0] = cy;  view[2] = -sy;
-    view[8] = sy;  view[10] = cy;
+    const float cp = cosf(pitch), sp = sinf(pitch);
+    /* Camera basis includes vertical look; translation is the inverse camera pose. */
+    view[0] = cy;
+    view[8] = -sy;
+    view[1] = -sy * sp;
+    view[5] = cp;
+    view[9] = -cy * sp;
+    view[2] = sy * cp;
+    view[6] = sp;
+    view[10] = cy * cp;
     view[12] = -(cy * player_x - sy * player_z);
-    view[14] = -(sy * player_x + cy * player_z);
-    view[13] = -0.40f;
+    view[13] = -((-sy * sp) * player_x + cp * 0.40f +
+                 (-cy * sp) * player_z);
+    view[14] = -(sy * cp * player_x + sp * 0.40f +
+                 cy * cp * player_z);
     const float f = 1.0f / tanf(65.0f * 0.00872664626f);
     const float aspect = (float)s_width / (float)s_height;
     const float near_plane = 0.10f, far_plane = 40.0f;

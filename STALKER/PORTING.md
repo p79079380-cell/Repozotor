@@ -9,11 +9,11 @@
 
 ## Important status
 
-This repository contains a native PS3 diagnostic prototype, not a playable S.T.A.L.K.E.R. port. CI now builds a prototype PKG. The application has a minimal video/controller menu, a CPU-rendered wireframe test scene, and an RSX shader path that submits three independently transformed indexed cubes (shared 8-vertex/36-index mesh) plus a separate indexed ground slab using RSX vertex buffers and vertex/fragment programs. The current vertex shader now applies uploaded projection and per-object model-view matrices directly on the RSX. An RSX Z-buffer clear and LESS depth test are enabled. Mesh vertices stay in local space in three immutable RSX buffer slices; the vertex shader applies the uploaded projection and per-object model-view matrices. Full triangle clipping is still future work. Visual correctness still needs a console test. The shader path has compiled and packaged in CI, but has not yet been visually validated on a real PS3. The PKG contains no S.T.A.L.K.E.R. engine or game data.
+This repository contains a native PS3 diagnostic prototype, not a playable S.T.A.L.K.E.R. port. CI now builds a prototype PKG. The application has a controller-driven three-card trilogy launcher shell (with abstract placeholder cover art), a settings menu, a CPU-rendered wireframe test scene, and an RSX shader path that submits three independently transformed indexed cubes (shared 8-vertex/36-index mesh) plus a separate indexed ground slab using RSX vertex buffers and vertex/fragment programs. The current vertex shader now applies uploaded projection and per-object model-view matrices directly on the RSX. An RSX Z-buffer clear and LESS depth test are enabled. Mesh vertices stay in local space in three immutable RSX buffer slices; the vertex shader applies the uploaded projection and per-object model-view matrices. Full triangle clipping is still future work. Visual correctness still needs a console test. The shader path has compiled and packaged in CI, but has not yet been visually validated on a real PS3. The PKG contains no S.T.A.L.K.E.R. engine or game data.
 
-The open-source engine code does not include the commercial game data. The user must supply legally obtained game assets; no proprietary assets are stored here. A first PS3-side recursive importer now copies a complete source directory from mounted USB storage into `/dev_hdd0/game/STK000001/USRDIR/gamedata`, preserving subdirectories and copying `.db` archives unchanged. It reports copied file count, byte count, and skipped files. It is not yet wired into the menu, and archive extraction, resource decoding, and runtime loading are not implemented.
+The open-source engine code does not include the commercial game data. The user must supply legally obtained game assets; no proprietary assets are stored here. A first PS3-side recursive importer now copies a complete source directory from mounted USB storage into `/dev_hdd0/game/STK000001/USRDIR/gamedata`, preserving subdirectories and copying `.db` archives unchanged. It reports copied file count, byte count, and skipped files. The home screen's TRIANGLE action invokes the importer when a supported USB folder is found. Archive extraction, resource decoding, and runtime loading are not implemented.
 
-## Technical workstreams
+The launcher currently shows Shadow of Chernobyl, Clear Sky, and Call of Pripyat as selectable cards. D-pad LEFT/RIGHT changes selection; CROSS opens the SoC diagnostic scene. The other two entries display a clear not-yet-ported message rather than pretending to launch. The cards use abstract placeholder artwork; user-provided lawful cover images and the requested final visual polish remain future work.\n\n## Technical workstreams
 
 1. **Source and license audit**
    - [x] Identify the Shadow of Chernobyl source baseline and record its upstream commit/license (see [ENGINE_AUDIT.md](ENGINE_AUDIT.md)).
@@ -66,7 +66,7 @@ A minimal PS3 homebrew diagnostic ELF/SELF and PKG now build in CI. The applicat
 
 - [x] Confirm exact upstream engine revision for Shadow of Chernobyl.
 - [x] Record major platform blockers and license restrictions.
-- [ ] Complete detailed runtime dependency and third-party license audit.\n- [x] Add the initial recursive USB game-data copy module (not yet connected to UI or runtime resource loading).
+- [ ] Complete detailed runtime dependency and third-party license audit.\n- [x] Add the recursive USB game-data copy module and connect it to the home-screen TRIANGLE action (runtime resource loading pending).
 - [x] Select and pin a PS3DEV/PSL1GHT toolchain release for CI.
 - [x] Install/verify the pinned toolchain in CI and compile the first ELF.
 - [x] Build a minimal PS3 video/input ELF in CI (hardware display test still pending).
@@ -75,7 +75,7 @@ A minimal PS3 homebrew diagnostic ELF/SELF and PKG now build in CI. The applicat
 - [x] Add clean PS3 XMB exit callback and clear stale DualShock 3 state on disconnect (compiled in CI; hardware behavior pending).
 - [x] Add a controller-toggleable CPU 3D diagnostic scene.
 - [x] Compile and package the RSX three-object indexed-mesh path with RSX-side matrix transforms and depth testing enabled in CI.
-- [ ] Compile and package the new ground-slab environment mesh in CI.
+- [x] Compile and package the ground-slab environment mesh in CI.
 - [ ] Validate RSX shader output and controller behavior on a real PS3.
-- [ ] Expand RSX rendering into a reusable scene renderer.
+- [ ] Expand RSX rendering into a reusable scene renderer.\n- [x] Add the first three-entry trilogy launcher shell with controller navigation; entries beyond SoC remain placeholders.
 - [ ] Begin platform abstraction layer.

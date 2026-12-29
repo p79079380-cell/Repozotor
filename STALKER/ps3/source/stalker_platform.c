@@ -59,3 +59,67 @@ s32 stalker_platform_write_file(const char *path, const void *buffer,
     }
     return fclose(file) == 0 ? 0 : -4;
 }
+
+s32 stalker_platform_file_open(StalkerPlatformFile *file, const char *path,
+                               const char *mode)
+{
+    FILE *stream;
+    if (!file || !path || !mode) return -1;
+    file->handle = 0;
+    stream = fopen(path, mode);
+    if (!stream) return -2;
+    file->handle = stream;
+    return 0;
+}
+
+s32 stalker_platform_file_read(StalkerPlatformFile *file, void *buffer,
+                               u32 capacity, u32 *bytes_read)
+{
+    FILE *stream;
+    size_t count;
+    if (bytes_read) *bytes_read = 0;
+    if (!file || !file->handle || (!buffer && capacity)) return -1;
+    stream = (FILE *)file->handle;
+    count = capacity ? fread(buffer, 1, capacity, stream) : 0;
+    if (ferror(stream)) return -2;
+    if (bytes_read) *bytes_read = (u32)count;
+    return 0;
+}
+
+s32 stalker_platform_file_write(StalkerPlatformFile *file, const void *buffer,
+                                u32 bytes_to_write)
+{
+    FILE *stream;
+    if (!file || !file->handle || (!buffer && bytes_to_write)) return -1;
+    stream = (FILE *)file->handle;
+    if (bytes_to_write &&
+        fwrite(buffer, 1, bytes_to_write, stream) != bytes_to_write)
+        return -2;
+    return 0;
+}
+
+s32 stalker_platform_file_seek(StalkerPlatformFile *file, s32 offset,
+                               s32 origin)
+{
+    if (!file || !file->handle) return -1;
+    return fseek((FILE *)file->handle, (long)offset, origin) == 0 ? 0 : -2;
+}
+
+s32 stalker_platform_file_tell(StalkerPlatformFile *file, u64 *position)
+{
+    long value;
+    if (!file || !file->handle || !position) return -1;
+    value = ftell((FILE *)file->handle);
+    if (value < 0) return -2;
+    *position = (u64)value;
+    return 0;
+}
+
+s32 stalker_platform_file_close(StalkerPlatformFile *file)
+{
+    FILE *stream;
+    if (!file || !file->handle) return -1;
+    stream = (FILE *)file->handle;
+    file->handle = 0;
+    return fclose(stream) == 0 ? 0 : -2;
+}

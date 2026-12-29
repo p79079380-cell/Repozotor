@@ -338,60 +338,24 @@ static int project_point(float x, float y, float z, float angle,
     return 1;
 }
 
-void stalker_video_draw_scene(f32 angle)
+void stalker_video_draw_scene(f32 player_x, f32 player_z, f32 yaw)
 {
     if (!s_ready) return;
     wait_rsx_idle();
     u32 *fb = s_color[s_current_fb];
     const u32 bg = 0x000B1210;
-    const u32 grid = 0x0023342C;
-    const u32 cube = 0x0054D68A;
-    const u32 accent = 0x00D9E9DF;
     for (u32 y = 0; y < s_height; ++y)
         for (u32 x = 0; x < s_width; ++x)
             fb[y * (s_pitch / 4) + x] = bg;
-
-    /* Perspective ground grid: a lightweight CPU diagnostic, not the final RSX renderer. */
-    for (int i = -5; i <= 5; ++i) {
-        int ax, ay, bx, by;
-        if (project_point((float)i, 1.25f, 0.0f, angle * 0.18f, &ax, &ay) &&
-            project_point((float)i, 1.25f, 9.0f, angle * 0.18f, &bx, &by))
-            scene_line(fb, ax, ay, bx, by, grid);
-        if (project_point(-5.0f, 1.25f, (float)(i + 5) * 0.9f,
-                          angle * 0.18f, &ax, &ay) &&
-            project_point(5.0f, 1.25f, (float)(i + 5) * 0.9f,
-                          angle * 0.18f, &bx, &by))
-            scene_line(fb, ax, ay, bx, by, grid);
-    }
-
-    const float vertices[8][3] = {
-        {-1,-1,-1},{1,-1,-1},{1,1,-1},{-1,1,-1},
-        {-1,-1,1},{1,-1,1},{1,1,1},{-1,1,1}
-    };
-    const int edges[12][2] = {
-        {0,1},{1,2},{2,3},{3,0},{4,5},{5,6},
-        {6,7},{7,4},{0,4},{1,5},{2,6},{3,7}
-    };
-    int sx[8], sy[8], valid[8];
-    for (int i = 0; i < 8; ++i)
-        valid[i] = project_point(vertices[i][0], vertices[i][1],
-                                 vertices[i][2], angle, &sx[i], &sy[i]);
-    for (int i = 0; i < 12; ++i) {
-        int a = edges[i][0], b = edges[i][1];
-        if (valid[a] && valid[b])
-            scene_line(fb, sx[a], sy[a], sx[b], sy[b], cube);
-    }
-
-    int cx, cy;
-    if (project_point(0.0f, 0.0f, 0.0f, angle, &cx, &cy)) {
-        scene_line(fb, cx - 7, cy, cx + 7, cy, accent);
-        scene_line(fb, cx, cy - 7, cx, cy + 7, accent);
-    }
-    int scale = s_width >= 1280 ? 3 : 2;
-    draw_text(fb, 24, 20, "CPU 3D DIAGNOSTIC", scale, accent);
-    draw_text(fb, 24, 20 + 12 * scale,
-              "CROSS CLOSE  CIRCLE HOME", scale, 0x0096A69B);
-    stalker_rsx_scene_draw(angle);
+    const u32 white = 0x00D9E9DF;
+    int cx = (int)s_width / 2, cy = (int)s_height / 2;
+    scene_line(fb, cx - 7, cy, cx - 3, cy, white);
+    scene_line(fb, cx + 3, cy, cx + 7, cy, white);
+    scene_line(fb, cx, cy - 7, cx, cy - 3, white);
+    scene_line(fb, cx, cy + 3, cx, cy + 7, white);
+    int scale = s_width >= 1280 ? 2 : 1;
+    draw_text(fb, 20, 18, "L MOVE  R LOOK  CIRCLE EXIT", scale, 0x0096A69B);
+    stalker_rsx_scene_draw(player_x, player_z, yaw);
     __sync_synchronize();
 }
 

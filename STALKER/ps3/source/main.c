@@ -39,7 +39,7 @@ int main(void)
     u32 previous_left = 0, previous_right = 0, launcher_selected = 0;
     int import_status = 0;
     char line1[64], line2[64];
-    f32 player_x = 0.0f, player_z = 0.0f, player_yaw = 0.0f;
+    f32 player_x = 0.0f, player_z = 0.0f, player_yaw = 0.0f, player_pitch = 0.0f;
     const char *usb_roots[] = { "/dev_usb000/STALKER", "/dev_usb001/STALKER" };
 
     stalker_menu_init(&menu);
@@ -125,7 +125,7 @@ int main(void)
             const f32 dt = 1.0f / 60.0f;
             const f32 turn_speed = 2.25f;
             const f32 walk_speed = pad.l1 ? 4.2f : 2.7f;
-            player_yaw += pad.look_x * turn_speed * dt;
+            player_yaw += pad.look_x * turn_speed * dt;\n            player_pitch += pad.look_y * turn_speed * dt;\n            if (player_pitch > 1.05f) player_pitch = 1.05f;\n            if (player_pitch < -1.05f) player_pitch = -1.05f;
             f32 forward = pad.move_y * walk_speed * dt;
             f32 strafe = pad.move_x * walk_speed * dt;
             f32 next_x = player_x + sinf(player_yaw) * forward +
@@ -140,10 +140,10 @@ int main(void)
                 player_x = next_x;
                 player_z = next_z;
             }
-            stalker_video_draw_scene(player_x, player_z, player_yaw);
+            stalker_video_draw_scene(player_x, player_z, player_yaw, player_pitch);
             if (pad.circle) {
                 scene_open = 0;
-                player_x = player_z = player_yaw = 0.0f;
+                player_x = player_z = player_yaw = player_pitch = 0.0f;
             }
         } else {
             stalker_video_draw_home(launcher_selected);

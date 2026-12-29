@@ -29,6 +29,27 @@ int stalker_platform_directory_exists(const char *path)
     return 1;
 }
 
+
+s32 stalker_platform_directory_create(const char *path)
+{
+    struct stat info;
+    if (!path || !path[0]) return -1;
+    if (mkdir(path, 0777) == 0) return 0;
+    if (errno != EEXIST) return -2;
+    if (stat(path, &info) != 0 || !S_ISDIR(info.st_mode)) return -3;
+    return 0;
+}
+
+s32 stalker_platform_file_size(const char *path, u64 *size)
+{
+    struct stat info;
+    if (!path || !size) return -1;
+    if (stat(path, &info) != 0) return -2;
+    if (!S_ISREG(info.st_mode)) return -3;
+    *size = (u64)info.st_size;
+    return 0;
+}
+
 s32 stalker_platform_read_file(const char *path, void *buffer,
                                u32 capacity, u32 *bytes_read)
 {

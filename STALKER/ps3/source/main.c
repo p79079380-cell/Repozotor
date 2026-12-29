@@ -80,7 +80,7 @@ int main(void)
             }
             if (pad.triangle && !previous_triangle) {
                 import_message_frames = 300;
-                import_status = -1;
+                import_status = -100;
                 for (u32 i = 0; i < 2; ++i) {
                     if (directory_exists(usb_roots[i])) {
                         import_status = stalker_assets_import(usb_roots[i], &import_result);
@@ -111,8 +111,12 @@ int main(void)
                 stalker_video_draw_menu("GAME MODULE PENDING",
                     "THIS TITLE IS NOT PORTED YET",
                     "SELECT SHADOW OF CHERNOBYL", 0);
-            } else {
+            } else if (import_status == -100) {
                 stalker_video_draw_menu("USB NOT FOUND", "COPY GAME TO USB", "FOLDER: STALKER", 0);
+            } else {
+                snprintf(line1, sizeof(line1), "FILES COPIED: %u", (unsigned)import_result.files_copied);
+                snprintf(line2, sizeof(line2), "SKIPPED: %u", (unsigned)import_result.files_skipped);
+                stalker_video_draw_menu("IMPORT FAILED", line1, line2, 0);
             }
             --import_message_frames;
         } else if (scene_open) {
